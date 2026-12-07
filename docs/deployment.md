@@ -7,7 +7,9 @@
 - Neon: a separate PostgreSQL project in AWS US East (N. Virginia), matching Render's Virginia region.
 - Health check path: `/health/ready`.
 
-The Render secret `DB_CONNECTION_STRING` must hold Neon's PostgreSQL connection string. Never put the value in GitHub Actions, a commit, or this document. The API listens on Render's `PORT` environment variable and binds to `0.0.0.0`.
+The Render secret `DB_CONNECTION_STRING` holds Neon's PostgreSQL connection URL. The API converts the URL to an Npgsql connection string and uses the direct Neon hostname for startup migrations. Never put the value in GitHub Actions, a commit, or this document. The API listens on Render's `PORT` environment variable and binds to `0.0.0.0`.
+
+Render currently uses its default TCP port health probe. The API also exposes `/health/live` and `/health/ready`; the latter checks database readiness and can be selected as an HTTP health path from Render service settings.
 
 ## GitHub flow
 

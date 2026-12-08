@@ -3,9 +3,9 @@
 ## Current target
 
 - GitHub repository: `Pemonition/Hackaton-2026` (private).
-- Render: web service built from the root `Dockerfile`, connected to `feat/backend-starter` with auto-deploy enabled.
+- Render: web service built from the root `Dockerfile`. It must track `main` with auto-deploy enabled for the shared production preview.
 - Neon: PostgreSQL project `hackathon-2026` in AWS US East (N. Virginia), matching Render's Virginia region.
-- Public API URL: `https://hackathon-2026-api.onrender.com`.
+- Public preview and API URL: `https://hackathon-2026-api.onrender.com`.
 
 `DB_CONNECTION_STRING` holds Neon's PostgreSQL URL. The Java API converts it to a JDBC URL, removes Neon's pooler hostname for Flyway migrations, and requires TLS. Flyway baselines a non-empty schema at version 0 so the starter's version 1 migration can create its own table while leaving legacy tables untouched. Keep this connection pointed only at the intended application database. `JWT_SECRET` is a random secret of at least 32 bytes. Keep both values in Render's secret environment settings; never commit or print them. Spring binds to Render's `PORT` on `0.0.0.0`.
 
@@ -13,11 +13,13 @@ Render currently uses its default TCP port health probe. The API also exposes `G
 
 ## GitHub flow
 
-GitHub Actions runs a Maven package build and Flutter static analysis on pushes and pull requests. Render deploys commits pushed to `feat/backend-starter`. After the team establishes its workflow, Hugo can choose a PR-to-main process and update the deploy branch.
+GitHub Actions runs a Maven package build, Flutter analysis and web build, and a production Docker build on pushes and pull requests. The intended shared workflow is pull requests into `main`; Render auto-deploys commits from `main` after its branch setting is changed to `main`. The currently verified Render service may still be tracking `feat/backend-starter`; check its live setting before relying on a `main` push to deploy.
+
+The Flutter site and API are packaged into one Java service, so production uses same-origin requests and does not need a production CORS allowlist.
 
 ## Local run
 
-`docker compose up --build` builds the API and starts a local PostgreSQL database. Schema migrations run on API startup. Use `.env.example` only for local development defaults; production secrets belong in Render's environment settings.
+`docker compose up --build` builds the Flutter web app and API together and starts a local PostgreSQL database. Open `http://localhost:8080`. Schema migrations run on API startup. Use `.env.example` only for local development defaults; production secrets belong in Render's environment settings.
 
 ## Operational decisions still open
 

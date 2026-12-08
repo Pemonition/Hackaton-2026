@@ -35,3 +35,13 @@ jobs:
       - name: Analyze Flutter client
         working-directory: frontend
         run: flutter analyze
+      - name: Build Flutter web client
+        working-directory: frontend
+        run: flutter build web --release --dart-define=API_BASE_URL=https://hackathon-2026-api.onrender.com
+
+  container-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production container
+        run: docker build --build-arg API_BASE_URL=https://hackathon-2026-api.onrender.com -t signalx-preview:ci .

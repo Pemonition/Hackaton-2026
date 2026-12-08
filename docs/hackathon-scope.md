@@ -1,6 +1,6 @@
 # Challenge scope — pending official brief
 
-The team chose Flutter for the client and Java for the API. The client contains only a neutral shell, and the fields below remain for the team to define.
+The team chose Flutter for the client and Java for the API. The client contains a neutral sign-in and workspace preview; the fields below remain for the team to define.
 
 The team-provided discussion includes a working incident-detection direction and role split, but does not yet define a product specification. See [docs/architecture.md](architecture.md) for the evidence boundaries and the unresolved SQL Server versus Neon/PostgreSQL choice. Do not treat the working concept as acceptance criteria.
 
@@ -21,7 +21,7 @@ The team-provided discussion includes a working incident-detection direction and
 ## Current boundaries
 
 - No product domain model or business rules are included.
-- The Flutter app is only a neutral shell; no product screens are included.
+- The Flutter workspace modules are placeholders without data or product actions.
 - The Java API provides generic email/password registration, BCrypt password hashes, one-hour JWT bearer tokens, and one protected `/api/me` example.
-- Email delivery, email confirmation, rate limiting, roles, token refresh/revocation, CORS origins, and external integrations are not configured.
+- Email delivery, email confirmation, password recovery, rate limiting, roles, token refresh/revocation, and external integrations are not configured. Local Flutter dev origins only are allowed by CORS.
 - Render Free and Neon Free are the current demo targets; confirm cold-start and quota behavior against the event schedule.

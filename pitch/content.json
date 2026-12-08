@@ -1,0 +1,32 @@
+{
+  "identity": "SignalX é o nome de trabalho do grupo; confirmar o nome final com toda a equipe.",
+  "intro": "Este é o espaço compartilhado para a história da equipe, o pitch, a apresentação e os links de entrega. Vamos substituir os campos provisórios somente por informações confirmadas pelo grupo.",
+  "sections": [
+    {
+      "eyebrow": "01 · A EQUIPE",
+      "title": "Quem somos",
+      "body": "Adicionar aqui a apresentação da equipe, as contribuições e os acordos de trabalho confirmados. As responsabilidades individuais e a autoria dos slides ainda precisam de confirmação."
+    },
+    {
+      "eyebrow": "02 · O DESAFIO",
+      "title": "A que estamos respondendo",
+      "body": "Adicionar o enunciado e a interpretação da equipe depois que o grupo os revisar e confirmar. Este starter não infere requisitos nem propõe uma solução de negócio."
+    },
+    {
+      "eyebrow": "03 · NOSSA ABORDAGEM",
+      "title": "Como estamos trabalhando",
+      "body": "Starter técnico atual: cliente Flutter e API Java/Spring. A equipe vai decidir o primeiro fluxo de demonstração, o modelo de dados, as plataformas e o comportamento do produto. Registrar as decisões antes de implementar."
+    },
+    {
+      "eyebrow": "04 · O PRODUTO",
+      "title": "Uma prévia pronta para evoluir",
+      "body": "O link atual do produto abre uma prévia neutra do starter. Ela oferece acesso à conta e um espaço ainda vazio; ainda não é a solução do desafio. Adicionar aqui capturas aprovadas, etapas da demo e capacidades confirmadas."
+    },
+    {
+      "eyebrow": "05 · ENTREGA",
+      "title": "Próximos passos",
+      "body": "Cada pessoa pode contribuir com um item pequeno e revisável pelo GitHub. Usar Jira e GitHub Issues para decisões e bloqueios. Manter o pitch alinhado ao que o produto realmente demonstra."
+    }
+  ],
+  "notice": "Rascunho · Produto, interpretação do desafio, responsabilidades e plataformas finais dependem da confirmação da equipe."
+}

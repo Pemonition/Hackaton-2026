@@ -13,9 +13,9 @@ Render currently uses its default TCP port health probe. The API also exposes `G
 
 ## GitHub flow
 
-GitHub Actions runs a Maven package build, Flutter analysis and web build, and a production Docker build on pushes and pull requests. The intended shared workflow is pull requests into `main`; Render auto-deploys commits from `main` after its branch setting is changed to `main`. The currently verified Render service may still be tracking `feat/backend-starter`; check its live setting before relying on a `main` push to deploy.
+GitHub Actions runs a Maven package build, Flutter analysis and web build, and a production Docker build on pushes and pull requests. The shared workflow is pull requests into `main`; the verified Render service tracks `main` with auto-deploy enabled.
 
-The Flutter site and API are packaged into one Java service, so production uses same-origin requests and does not need a production CORS allowlist.
+The Flutter site and API are packaged into one Java service, so production uses same-origin requests and does not need a production CORS allowlist. The Dockerfile defaults `API_BASE_URL` to the public Render URL for remote image builds. Local Docker Compose overrides it with `http://localhost:8080`; keep the value aligned if the production hostname changes.
 
 ## Local run
 

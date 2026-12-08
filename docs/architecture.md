@@ -19,7 +19,7 @@ The group notes list the following responsibilities. The export does not show in
 | João | Flutter screens, navigation, UI components, Java API consumption, and client data integration. |
 | Bernardo | Database structure, SQL Server tables/relationships/queries, Java integration, technical documentation, planning, and deployment preparation. |
 
-Hugo shared `SentinelNet` as the team name and a draft team biography. The supplied logo image reads `SignalX — Intelligent Signal & Fault Detection`; the conversation also explored `Red Zone`, `Red Signal`, and `Red Signal Alert`. The exact solution name, the relation between SentinelNet and SignalX, and final approval of the visual identity are not explicit in the notes.
+Hugo shared `SentinelNet` as the team name and a draft team biography. The supplied logo image reads `SignalX — Intelligent Signal & Fault Detection` and received a positive reply, so SignalX is the current working product identity. The conversation also explored `Red Zone`, `Red Signal`, and `Red Signal Alert`; explicit final confirmation of the product name and visual identity is not recorded. SentinelNet is the team name, while SignalX appears to be the solution identity.
 
 ## Working product direction — not a specification
 

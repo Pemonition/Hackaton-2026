@@ -3,17 +3,17 @@
 ## Current target
 
 - GitHub repository: `Pemonition/Hackaton-2026` (private).
-- Render: web service built from the root `Dockerfile`, connected to the initial deploy branch with auto-deploy enabled.
-- Neon: a separate PostgreSQL project in AWS US East (N. Virginia), matching Render's Virginia region.
-- Health check path: `/health/ready`.
+- Render: web service built from the root `Dockerfile`, connected to `feat/backend-starter` with auto-deploy enabled.
+- Neon: PostgreSQL project `hackathon-2026` in AWS US East (N. Virginia), matching Render's Virginia region.
+- Public API URL: `https://hackathon-2026-api.onrender.com`.
 
-The Render secret `DB_CONNECTION_STRING` holds Neon's PostgreSQL connection URL. The API converts the URL to an Npgsql connection string and uses the direct Neon hostname for startup migrations. Never put the value in GitHub Actions, a commit, or this document. The API listens on Render's `PORT` environment variable and binds to `0.0.0.0`.
+`DB_CONNECTION_STRING` holds Neon's PostgreSQL URL. The Java API converts it to a JDBC URL, removes Neon's pooler hostname for Flyway migrations, and requires TLS. `JWT_SECRET` is a random secret of at least 32 bytes. Keep both values in Render's secret environment settings; never commit or print them. Spring binds to Render's `PORT` on `0.0.0.0`.
 
-Render currently uses its default TCP port health probe. The API also exposes `/health/live` and `/health/ready`; the latter checks database readiness and can be selected as an HTTP health path from Render service settings.
+Render currently uses its default TCP port health probe. The API also exposes `GET /health/live` and `GET /health/ready`; the latter checks database readiness and can be selected as an HTTP health path from Render service settings.
 
 ## GitHub flow
 
-GitHub Actions restores and builds the API for every push and pull request. A connected Render service deploys pushes to its selected branch. After the challenge, Hugo can establish the preferred PR-to-main workflow, change the deploy branch, and enable any branch protection needed for the team.
+GitHub Actions runs a Maven package build and Flutter static analysis on pushes and pull requests. Render deploys commits pushed to `feat/backend-starter`. After the team establishes its workflow, Hugo can choose a PR-to-main process and update the deploy branch.
 
 ## Local run
 
@@ -23,6 +23,7 @@ GitHub Actions restores and builds the API for every push and pull request. A co
 
 - Whether free-tier cold starts and quotas are acceptable for the judging schedule.
 - Whether to use a custom domain or keep the Render URL.
-- Email delivery for confirmation and password recovery.
+- Email delivery, confirmation, and account recovery.
+- Token revocation and authorization roles.
 - Database backup/retention and data reset strategy for the demo.
 - Whether automatic migrations at startup remain appropriate once multiple API instances or team deploys are involved.

@@ -1,5 +1,8 @@
+**/target
+**/build
 **/bin
 **/obj
+**/.dart_tool
 .git
 .github
 .env

@@ -1,23 +1,25 @@
 # Repository instructions
 
 ## Scope
-- This repository is a hackathon starter. The challenge, product, users, and business rules are not known yet.
-- Keep the backend small until the official brief and team decisions are available.
-- Do not invent product screens, domain entities, roles, integrations, or acceptance criteria.
+- This repository is a Flutter + Java hackathon starter.
+- Keep the API and client shell small until the team defines product requirements and screens.
+- Do not invent business entities, roles, integrations, or acceptance criteria.
 
 ## Stack and conventions
-- ASP.NET Core 10 Minimal API, ASP.NET Core Identity, Entity Framework Core, PostgreSQL, Docker, and Render.
+- Flutter client in `frontend/`.
+- Java 25 / Spring Boot 3.5 API in `backend/`.
+- PostgreSQL schema changes are Flyway migrations under `backend/src/main/resources/db/migration/`.
 - Use English for code and repository documentation.
 - Follow Conventional Commits and work on branches. Do not merge to `main` or deploy without Hugo's explicit approval.
 - Put configuration in environment variables. Never commit credentials or production data.
 
 ## Commands
-- Local database: `docker compose up --build`
-- Build: `dotnet build src/Hackathon.Api/Hackathon.Api.csproj --configuration Release`
-- Migrations: `dotnet ef migrations add <Name> --project src/Hackathon.Api --startup-project src/Hackathon.Api`
-- Run locally with `DB_CONNECTION_STRING` configured: `dotnet run --project src/Hackathon.Api`
+- Local API + database: `docker compose up --build`
+- API build: `docker compose build api`
+- Flutter dependencies and analysis: `cd frontend; flutter pub get; flutter analyze`
+- Add a database change as the next numbered Flyway migration; do not edit an already-applied migration.
 
 ## Security
+- Passwords are stored as BCrypt hashes; access tokens are signed JWTs.
+- Keep `JWT_SECRET`, database credentials, and any future external API keys in local environment variables or the hosting provider's secret store.
 - Use server-side authorization for protected routes.
-- Do not add roles or product permissions until the challenge requires them.
-- Keep secrets in local environment variables or the hosting provider's secret store.

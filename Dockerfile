@@ -1,13 +1,11 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-COPY src/Hackathon.Api/Hackathon.Api.csproj src/Hackathon.Api/
-RUN dotnet restore src/Hackathon.Api/Hackathon.Api.csproj
-COPY src/Hackathon.Api/ src/Hackathon.Api/
-RUN dotnet publish src/Hackathon.Api/Hackathon.Api.csproj --configuration Release --output /app/publish /p:UseAppHost=false
+FROM maven:3.9-eclipse-temurin-25 AS build
+WORKDIR /workspace
+COPY backend/pom.xml ./pom.xml
+COPY backend/src ./src
+RUN mvn -B -DskipTests package
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM eclipse-temurin:25-jre
 WORKDIR /app
-COPY --from=build /app/publish .
-ENV ASPNETCORE_ENVIRONMENT=Production
+COPY --from=build /workspace/target/hackathon-api-0.1.0-SNAPSHOT.jar /app/app.jar
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "Hackathon.Api.dll"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

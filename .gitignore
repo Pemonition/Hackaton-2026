@@ -1,5 +1,9 @@
+**/target/
+**/build/
 **/bin/
 **/obj/
+**/.dart_tool/
+**/.flutter-plugins
 .vs/
 .idea/
 .vscode/

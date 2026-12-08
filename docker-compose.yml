@@ -5,7 +5,10 @@ services:
       - "8080:8080"
     environment:
       PORT: "8080"
-      DB_CONNECTION_STRING: ${DB_CONNECTION_STRING:-Host=db;Port=5432;Database=hackathon;Username=postgres;Password=postgres}
+      DB_CONNECTION_STRING: ${DB_CONNECTION_STRING:-jdbc:postgresql://db:5432/hackathon}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-this-before-deploying-123456}
     depends_on:
       db:
         condition: service_healthy

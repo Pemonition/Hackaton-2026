@@ -18,6 +18,7 @@ WORKDIR /workspace
 COPY backend/pom.xml ./pom.xml
 COPY backend/src ./src
 COPY --from=flutter-build /workspace/frontend/build/web ./src/main/resources/static
+COPY pitch/ ./src/main/resources/static/pitch/
 RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:25-jre

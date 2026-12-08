@@ -5,6 +5,7 @@ A small Flutter + Java starter for the hackathon. It provides account registrati
 ## Included
 
 - `frontend/`: Flutter web client with sign-in/registration and empty product modules.
+- `pitch/`: SignalX team story, pitch, and delivery hub served at `/pitch/` by the Render service.
 - `backend/`: Java 25, Spring Boot 3.5, Spring Security, PostgreSQL, and Flyway migrations.
 - `GET /health/live` for process health and `GET /health/ready` for database readiness.
 - `GET /api/me` as a small example of an authenticated route.
@@ -33,6 +34,10 @@ flutter analyze
 ```
 
 The client uses the same-origin API in production. For a separately run Flutter dev server, build with `--dart-define=API_BASE_URL=http://localhost:8080`; the Java API allows local development origins. The deployed URL is documented in [docs/deployment.md](docs/deployment.md).
+
+## Team pitch and delivery hub
+
+Open `/pitch/` on the deployed service for the editable team narrative and project links. The shared source is `pitch/content.json`; team members edit it on a branch and submit a pull request. The page also supports local browser drafts and export to standalone HTML or print/PDF. Browser drafts stay on that device; a merged repository change updates the shared page and Render deployment.
 
 Useful routes:
 

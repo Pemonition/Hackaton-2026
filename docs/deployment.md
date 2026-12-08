@@ -7,7 +7,7 @@
 - Neon: PostgreSQL project `hackathon-2026` in AWS US East (N. Virginia), matching Render's Virginia region.
 - Public API URL: `https://hackathon-2026-api.onrender.com`.
 
-`DB_CONNECTION_STRING` holds Neon's PostgreSQL URL. The Java API converts it to a JDBC URL, removes Neon's pooler hostname for Flyway migrations, and requires TLS. `JWT_SECRET` is a random secret of at least 32 bytes. Keep both values in Render's secret environment settings; never commit or print them. Spring binds to Render's `PORT` on `0.0.0.0`.
+`DB_CONNECTION_STRING` holds Neon's PostgreSQL URL. The Java API converts it to a JDBC URL, removes Neon's pooler hostname for Flyway migrations, and requires TLS. Flyway baselines a non-empty schema at version 0 so the starter's version 1 migration can create its own table while leaving legacy tables untouched. Keep this connection pointed only at the intended application database. `JWT_SECRET` is a random secret of at least 32 bytes. Keep both values in Render's secret environment settings; never commit or print them. Spring binds to Render's `PORT` on `0.0.0.0`.
 
 Render currently uses its default TCP port health probe. The API also exposes `GET /health/live` and `GET /health/ready`; the latter checks database readiness and can be selected as an HTTP health path from Render service settings.
 

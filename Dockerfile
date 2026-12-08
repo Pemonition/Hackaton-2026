@@ -1,5 +1,5 @@
 FROM debian:bookworm-slim AS flutter-build
-ARG API_BASE_URL=http://localhost:8080
+ARG API_BASE_URL=https://hackathon-2026-api.onrender.com
 ARG FLUTTER_VERSION=3.50.2
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz \

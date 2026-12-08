@@ -47,7 +47,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/", "/index.html", "/manifest.json", "/version.json",
                                 "/flutter_bootstrap.js", "/flutter_service_worker.js", "/flutter.js", "/main.dart.js",
-                                "/favicon.png", "/assets/**", "/canvaskit/**", "/icons/**",
+                                "/favicon.png", "/assets/**", "/canvaskit/**", "/icons/**", "/pitch/**",
                                 "/health/**", "/auth/register", "/auth/login").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

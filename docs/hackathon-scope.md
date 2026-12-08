@@ -2,6 +2,8 @@
 
 The team chose Flutter for the client and Java for the API. The client contains only a neutral shell, and the fields below remain for the team to define.
 
+The team-provided discussion includes a working incident-detection direction and role split, but does not yet define a product specification. See [docs/architecture.md](architecture.md) for the evidence boundaries and the unresolved SQL Server versus Neon/PostgreSQL choice. Do not treat the working concept as acceptance criteria.
+
 ## Team-owned decisions
 
 - Official challenge statement and judging criteria:

@@ -29,9 +29,9 @@ The group discussed capturing a high volume of incidents in real time, correlati
 
 ```mermaid
 flowchart LR
-  F[Flutter shell<br/>Dart; no API client yet] -->|HTTP JSON; auth flow to integrate| A[Java 25 / Spring Boot API]
+  F[Flutter web preview<br/>Dart; email/password auth] -->|HTTP JSON + bearer JWT| A[Java 25 / Spring Boot API]
   A -->|Spring Data JPA + Flyway| D[PostgreSQL on Neon]
-  R[Render web service] --> A
+  R[Render web service<br/>single-origin web + API] --> A
 ```
 
 The current API exposes:
@@ -40,7 +40,7 @@ The current API exposes:
 - `GET /api/me` as a protected JWT example.
 - `GET /health/live` and `GET /health/ready` for process and database health.
 
-The Flutter app is still a neutral shell and does not yet call the API. The current backend and hosting configuration use PostgreSQL/Neon; Render deploys the Java service. These are facts about the starter, not yet a confirmed team decision about the final product database.
+The Flutter preview calls register/login, then loads `/api/me`, and displays `/health/ready`. Its workspace modules are empty; no incident data, lifecycle, correlation logic, or product rules are implemented. Access tokens stay in client memory for one hour, so refreshing signs out. Email confirmation, password recovery, token revocation, and roles are not implemented. The current backend and hosting configuration use PostgreSQL/Neon; Render deploys the combined Flutter/Java service. These are facts about the starter, not yet a confirmed team decision about the final product database.
 
 ## Decision required before persistence work
 
@@ -48,7 +48,7 @@ The group role descriptions refer to SQL Server for Vitor and Bernardo, while th
 
 ## Hugo's first architecture task
 
-Document the actual Flutter → Java API → database boundary, identify which parts already work, and get the database engine confirmed with the team before adding persistence-specific product work. After the product flow is agreed, define only the API contract needed for that flow and then wire the Flutter client to it.
+Keep the actual Flutter → Java API → database boundary documented, get the database engine confirmed with the team before adding persistence-specific product work, then define only the API contract needed for the agreed demo flow.
 
 ### Open decisions to capture
 

@@ -1,10 +1,11 @@
-# Flutter client shell
+# SignalX Flutter preview
 
-This is the team's Flutter application workspace. It intentionally contains only a neutral app shell; add screens and API flows after the team defines them.
+This workspace contains a neutral first preview: account registration/sign-in, a profile request, backend readiness status, and empty product modules. It does not define the challenge workflow or fabricate signal data.
 
 ```powershell
 flutter pub get
 flutter analyze
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
-The hosted API base URL is `https://hackathon-2026-api.onrender.com`. Keep environment-specific URLs configurable when API requests are added.
+For production, the container build injects the same-origin API URL. When running a separate local Flutter server, set `API_BASE_URL` to the local Java API URL. Authentication tokens are kept in memory and are cleared on refresh.

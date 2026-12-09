@@ -35,9 +35,7 @@ startup (the password never goes into the repository). Then use the panel:
 
 The simulator also creates massive failures by itself every ~2.5 minutes. Set `SIGNALX_AUTO_MASSIVE=false`
 to keep only isolated outages and drive the demo from the panel. `SIGNALX_SEED` changes the scenario;
-the same seed replays the same scripted events (manual injections use their own random stream, so they never
-shift the seeded scenario). Copying `.env.example` to `.env` is optional. **Métricas** counts only the current
-session, since the API started.
+the same seed replays the same scripted events. Copying `.env.example` to `.env` is optional.
 
 Reset the demo data: `docker compose down -v` (drops the database volume).
 
@@ -122,10 +120,8 @@ same image as one process with an in-memory queue, because Render's free plan ha
 - No real SMS/WhatsApp; no map, restoration forecast or AI summary yet (optional extras).
 - Any registered account can use the panel; there are no roles. Tokens last one hour and live in memory
   (refreshing the browser signs out).
-- One simulator instance; manual injections add events on top of the seeded scenario and are not part of the
-  replay (they do not change it either). Event ids include the run start time so a restarted simulator is never
-  mistaken for duplicates; timing comes from a scheduler, so replays match in content and order, not to the
-  millisecond.
+- One simulator instance; manual injections add events on top of the seeded scenario, so they are not part
+  of the replay.
 
 ## Development
 

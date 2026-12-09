@@ -15,7 +15,7 @@ The official brief requires the seeded synthetic fiber simulator, queue, Java/C#
 
 Hugo's goal: a visual, simple, intuitive, and functional prototype that shows how massive network failures are detected and affected customers are notified.
 
-Constraints: three working sessions remain (2026-12-09 to 2026-12-11); demo machines are student laptops; use synthetic data unless Unifique explicitly indicates an allowed public dataset; no credentials in Git. The repo is private today, while the brief requires judge access; Hugo must confirm the access method.
+Constraints: three working sessions remain (2026-12-09 to 2026-12-11); demo machines are student laptops; use synthetic data unless Unifique explicitly indicates an allowed public dataset; no credentials in Git. Hugo made the repository public on 2026-12-09, providing public read access for judges.
 
 ## Decision (proposed)
 
@@ -86,7 +86,7 @@ The team confirms the implementation choices below against the supplied official
 | RabbitMQ | **Requires a queue; does not specify vendor** | RabbitMQ is a proposal only. |
 | PostgreSQL | **Does not specify database** | Existing Compose/Neon setup is viable; SQL Server is not required by the brief. |
 | Flutter web panel | **Allows** | Panel may be Flutter or web; existing client is Flutter Web. |
-| Repository access for judges | **Requires access** | The brief does not say the repository must be public. Confirm invitations/access method with Hugo and organizers. |
+| Repository access for judges | **Requires access** | Hugo made the repository public on 2026-12-09; judges can read the repository without invitations. |
 | Synthetic/public data | **Requires constraint** | Use synthetic data or only public datasets indicated by Unifique; no real subscriber data. |
 | Fixed seed and live fault selection | **Requires** | Replay a scenario and let the panel choose failure type and location. |
 | Demo metrics | **Requires** | Detection time, detected failures, false alarms, cause accuracy, and percentage of contacts received after notice. |

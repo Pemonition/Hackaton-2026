@@ -2,7 +2,7 @@
 
 ## Current target
 
-- GitHub repository: `Pemonition/Hackaton-2026` (private).
+- GitHub repository: `Pemonition/Hackaton-2026` (public since 2026-12-09 for judging access).
 - Render: web service built from the root `Dockerfile`. It must track `main` with auto-deploy enabled for the shared production preview.
 - Neon: PostgreSQL project `hackathon-2026` in AWS US East (N. Virginia), matching Render's Virginia region.
 - Public preview and API URL: `https://hackathon-2026-api.onrender.com`.

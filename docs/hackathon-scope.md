@@ -40,7 +40,7 @@ A single fiber-network failure can affect many customers. Simultaneous support r
    - Start the prototype with one Docker Compose command.
    - Keep secrets outside Git.
    - Keep event commit history in the repository and provide a README covering run instructions, architecture, decisions, and limitations.
-   - Make the Git repository accessible to the judging panel. The challenge does not say the repository must be public; Hugo must confirm the judge access method before any visibility change or invitation.
+   - Make the Git repository accessible to the judging panel. Hugo made `Pemonition/Hackaton-2026` public on 2026-12-09, so the default branch is publicly readable without judge invitations.
 
 ## Demo measurements
 
@@ -107,7 +107,7 @@ The 2,000-customer minimum and the exact record shapes are proposed engineering 
 - Define topology hierarchy, mass-failure threshold/correlation window, affected-area meaning, and classification labels.
 - Agree on deterministic scenario controls, event/contact timing, and metric formulas above.
 - Confirm the support screen/message and operations panel's simplest demo flow.
-- Confirm judge repository access. The repository is currently private; do not make it public or grant new external access until Hugo confirms recipients and method.
+- Verify the judging panel can open the public repository and default branch. Hugo approved public visibility on 2026-12-09.
 - Confirm team members' owners and slide/pitch owner; communicated roles remain provisional until each person confirms.
 
 ## Current implementation boundary

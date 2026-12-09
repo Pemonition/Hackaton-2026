@@ -60,6 +60,6 @@ Keep the starter facts separate from the official requirements. Confirm the brok
 - PostgreSQL versus SQL Server (challenge leaves engine open; current starter is PostgreSQL).
 - RabbitMQ versus another broker (the challenge requires a queue, not a particular broker).
 - Mass-failure thresholds, correlation window, topology, probable-cause labels, and metric formulas.
-- How the judging panel will receive repository access (repo is private).
+- Verify that the judging panel can open the now-public repository; public visibility was approved 2026-12-09.
 - Flutter platform target and API base-URL configuration for development/demo.
 - Who owns the presentation slides; the group explicitly left this undecided for later.

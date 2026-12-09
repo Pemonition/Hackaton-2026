@@ -23,6 +23,11 @@
       "body": "O link atual do produto abre uma prévia neutra do starter. Ela oferece acesso à conta e um espaço ainda vazio; ainda não é a solução do desafio. Adicionar aqui capturas aprovadas, etapas da demo e capacidades confirmadas."
     },
     {
+      "eyebrow": "06 · TRANSPARÊNCIA",
+      "title": "Como usamos IA (e onde não usamos)",
+      "body": "No produto: nenhuma IA. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis. No desenvolvimento: agentes de IA (Claude Code, Codex) escreveram rascunhos de código e documentação; o Hugo revisou tudo, o CI testou cada PR e nada entrou na main sem revisão. Na coordenação: mensagens do grupo viram issues e o mural do hub com ajuda do Claude, conferidas por uma pessoa. Enunciado: a organização pediu para não processar o documento do desafio com IA; no dia 09/12 o enunciado foi colado em um assistente para organizar requisitos (PR #16). Declaramos isso abertamente; a interpretação e as decisões apresentadas são da equipe. Detalhes: docs/ai-usage.md e /hub/#ia."
+    },
+    {
       "eyebrow": "05 · ENTREGA",
       "title": "Próximos passos",
       "body": "Cada pessoa pode contribuir com um item pequeno e revisável pelo GitHub. Usar Jira e GitHub Issues para decisões e bloqueios. Manter o pitch alinhado ao que o produto realmente demonstra."

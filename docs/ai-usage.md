@@ -1,0 +1,42 @@
+# How SignalX used AI
+
+The team decided (2026-12-09) to be fully transparent about AI use and to show it in the final
+presentation. This page is the source for that slide. Items marked _(confirm)_ need the person named to
+confirm or correct them before Demo Day.
+
+## In the product: none
+
+- SignalX has no AI or machine-learning component at runtime. Detection, probable cause and incident
+  grouping are deterministic rules in `FaultDetector` (thresholds, time windows, majority reason), tuned
+  for the synthetic network and explainable line by line.
+- An AI incident summary, restoration forecast and map were listed as optional extras and were not built.
+
+## In development
+
+| Where | Tool | What it did | Human control |
+|---|---|---|---|
+| Backend, simulator, detector, panel, Compose, CI | AI coding agents (Claude Code; Codex in early sessions) operated by Hugo | Drafted most of the code and docs in the repository | Hugo reviewed every change; CI (Java build, Flutter analysis/build, Docker build) on every PR; nothing reached `main` without a reviewed PR |
+| Commit trail | Git trailer `Co-Authored-By: Claude` | Marks AI-assisted commits from 2026-12-09 on (7 of 20 non-merge commits at the time of writing). Earlier AI-assisted commits do not carry the trailer _(confirm: Hugo)_ | Public in the Git history |
+| Teammates' own work | Personal assistants (e.g. ChatGPT/Claude) | To be filled in by each member _(confirm: Alex, Vitor, Bernardo, João, Davi)_ | Mention the tool and purpose in the PR description |
+
+## In team coordination
+
+- Group, Discord and email messages are summarized with Claude into GitHub issues and the team hub's
+  source log (`/hub/`); Hugo checks each entry before it is published. Raw messages are not stored.
+- AI helped produce the team guide, message drafts, the onboarding video (HyperFrames) and the first
+  logo concept (Canva).
+- The Figma screens (João) were designed by hand, deliberately avoiding an "AI look" _(confirm: João)_.
+
+## The challenge statement
+
+The organizers asked that the official challenge document not be submitted to or interpreted by AI
+tools. On 2026-12-09 Hugo pasted the statement into an AI assistant to organize the requirements and
+acceptance checklist recorded in PR #16, after which the MVP was built on that scope. We state this
+openly. The problem interpretation, decisions and answers presented to the judges are the team's own,
+and from 2026-12-09 the team no longer uses the challenge text as AI input.
+
+## Rules we follow
+
+1. AI proposes; a person decides, reviews and merges.
+2. Synthetic data only; no personal data, credentials or raw chats go to AI tools or the repository.
+3. Every AI-assisted contribution is declared (commit trailer or PR description).

@@ -15,7 +15,7 @@ Render currently uses its default TCP port health probe. The API also exposes `G
 
 GitHub Actions runs a Maven package build, Flutter analysis and web build, and a production Docker build on pushes and pull requests. The shared workflow is pull requests into `main`; the verified Render service tracks `main` with auto-deploy enabled.
 
-The Flutter site and API are packaged into one Java service, so production uses same-origin requests and does not need a production CORS allowlist. The Dockerfile defaults `API_BASE_URL` to the public Render URL for remote image builds. Local Docker Compose overrides it with `http://localhost:8080`; keep the value aligned if the production hostname changes.
+The Flutter site and API are packaged into one Java service, so production uses same-origin requests and does not need a production CORS allowlist. `API_BASE_URL` is empty by default in the Dockerfile and Compose, so the panel calls the origin that served it: the same image works on localhost, from another device on the LAN (`http://<machine-ip>:8080`) and on Render. Set it only when the panel must call a different API (for example `flutter run` against a local API).
 
 ## Local run
 

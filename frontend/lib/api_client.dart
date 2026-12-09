@@ -2,10 +2,13 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://localhost:8080',
-);
+const _configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+/// The API lives on the same origin that serves the panel (Spring serves the Flutter build), so by default the
+/// panel calls its own origin: it works on localhost, from another device on the LAN and on Render alike.
+/// Pass `--dart-define=API_BASE_URL=http://localhost:8080` only for `flutter run` against a separate API.
+final String apiBaseUrl =
+    _configuredApiBaseUrl.isNotEmpty ? _configuredApiBaseUrl : Uri.base.origin;
 
 /// Thin JSON client for the SignalX API. Every panel call goes through here.
 class ApiClient {

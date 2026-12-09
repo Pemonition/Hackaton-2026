@@ -18,9 +18,15 @@ docker compose up --build
 |---|---|
 | Operation panel (Flutter web) + API | http://localhost:8080 |
 | RabbitMQ management (queue traffic) | http://localhost:15672 (user/password from `.env.example`) |
-| PostgreSQL | localhost:5432 |
+| PostgreSQL | localhost:5432 (bound to this machine only) |
 
-Create an account on the sign-in screen (any email, password with 12+ characters), then use the panel:
+The panel calls the origin that serves it, so it also opens from another device on the same network at
+`http://<this-machine-ip>:8080`. If a port is already taken, change `SIGNALX_PORT`, `DB_PORT`, `RABBITMQ_PORT`
+or `RABBITMQ_UI_PORT` in `.env`.
+
+Create an account on the sign-in screen (any email, password with 12+ characters), or set
+`SIGNALX_DEMO_EMAIL` and `SIGNALX_DEMO_PASSWORD` in your local `.env` to have a shared demo account created at
+startup (the password never goes into the repository). Then use the panel:
 
 1. **Incidentes** — active incidents, probable cause, affected area, impacted customers, timeline.
 2. **Atendimento** — type a customer code (e.g. `42` or `CLI-00042`): is the customer in an active incident, and what to tell them.
@@ -29,7 +35,9 @@ Create an account on the sign-in screen (any email, password with 12+ characters
 
 The simulator also creates massive failures by itself every ~2.5 minutes. Set `SIGNALX_AUTO_MASSIVE=false`
 to keep only isolated outages and drive the demo from the panel. `SIGNALX_SEED` changes the scenario;
-the same seed replays the same scripted events. Copying `.env.example` to `.env` is optional.
+the same seed replays the same scripted events (manual injections use their own random stream, so they never
+shift the seeded scenario). Copying `.env.example` to `.env` is optional. **Métricas** counts only the current
+session, since the API started.
 
 Reset the demo data: `docker compose down -v` (drops the database volume).
 
@@ -114,8 +122,10 @@ same image as one process with an in-memory queue, because Render's free plan ha
 - No real SMS/WhatsApp; no map, restoration forecast or AI summary yet (optional extras).
 - Any registered account can use the panel; there are no roles. Tokens last one hour and live in memory
   (refreshing the browser signs out).
-- One simulator instance; manual injections add events on top of the seeded scenario, so they are not part
-  of the replay.
+- One simulator instance; manual injections add events on top of the seeded scenario and are not part of the
+  replay (they do not change it either). Event ids include the run start time so a restarted simulator is never
+  mistaken for duplicates; timing comes from a scheduler, so replays match in content and order, not to the
+  millisecond.
 
 ## Development
 

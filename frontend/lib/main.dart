@@ -132,7 +132,7 @@ class _SignInPageState extends State<SignInPage> {
         Uri.parse('$apiBaseUrl/api/me'),
         headers: {'Authorization': 'Bearer $token'},
       );
-      if (profile.statusCode != 200) throw Exception('Could not load profile.');
+      if (profile.statusCode != 200) throw Exception('Não foi possível carregar o perfil.');
       if (mounted) {
         widget.onSignedIn(token, jsonDecode(profile.body) as Map<String, dynamic>);
       }
@@ -146,9 +146,9 @@ class _SignInPageState extends State<SignInPage> {
   String _messageFrom(http.Response response) {
     try {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
-      return (body['detail'] ?? body['message'] ?? 'Request failed (${response.statusCode}).').toString();
+      return (body['detail'] ?? body['message'] ?? 'Falha na requisição (${response.statusCode}).').toString();
     } on FormatException {
-      return 'Request failed (${response.statusCode}).';
+      return 'Falha na requisição (${response.statusCode}).';
     }
   }
 
@@ -173,28 +173,28 @@ class _SignInPageState extends State<SignInPage> {
                         const SizedBox(height: 8),
                         const Text('SignalX', textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold)),
-                        const Text('Intelligent Signal & Fault Detection',
+                        const Text('Detecção de falhas massivas na rede',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Colors.white60, letterSpacing: 1.1)),
                         const SizedBox(height: 30),
-                        Text(_register ? 'Create your workspace account' : 'Sign in to your workspace',
+                        Text(_register ? 'Criar conta' : 'Entrar no painel',
                             style: Theme.of(context).textTheme.titleLarge),
                         const SizedBox(height: 18),
                         TextFormField(
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
-                          decoration: const InputDecoration(labelText: 'Email'),
-                          validator: (value) => value == null || !value.contains('@') ? 'Enter a valid email.' : null,
+                          decoration: const InputDecoration(labelText: 'E-mail'),
+                          validator: (value) => value == null || !value.contains('@') ? 'Informe um e-mail válido.' : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _password,
                           obscureText: true,
                           autofillHints: const [AutofillHints.password],
-                          decoration: const InputDecoration(labelText: 'Password'),
+                          decoration: const InputDecoration(labelText: 'Senha'),
                           validator: (value) => value == null || value.length < 12
-                              ? 'Use at least 12 characters.'
+                              ? 'Use pelo menos 12 caracteres.'
                               : null,
                         ),
                         if (_error != null) ...[
@@ -206,7 +206,7 @@ class _SignInPageState extends State<SignInPage> {
                           onPressed: _busy ? null : _submit,
                           child: Padding(
                             padding: const EdgeInsets.all(13),
-                            child: Text(_busy ? 'Please wait…' : _register ? 'Create account' : 'Sign in'),
+                            child: Text(_busy ? 'Aguarde…' : _register ? 'Criar conta' : 'Entrar'),
                           ),
                         ),
                         TextButton(
@@ -214,7 +214,7 @@ class _SignInPageState extends State<SignInPage> {
                             _register = !_register;
                             _error = null;
                           }),
-                          child: Text(_register ? 'I already have an account' : 'Create an account'),
+                          child: Text(_register ? 'Já tenho conta' : 'Criar uma conta'),
                         ),
                       ],
                     ),

@@ -1,32 +1,32 @@
 {
-  "identity": "SignalX é o nome de trabalho do grupo; confirmar o nome final com toda a equipe.",
-  "intro": "Este é o espaço compartilhado para a história da equipe, o pitch, a apresentação e os links de entrega. Vamos substituir os campos provisórios somente por informações confirmadas pelo grupo.",
+  "identity": "SignalX — detecção de falhas massivas em redes FTTH (Hackathon 2026).",
+  "intro": "Detectamos falhas massivas em segundos, agrupamos alarmes e contatos em um único incidente, avisamos os clientes afetados (simulado) e damos ao atendimento a resposta pronta.",
   "sections": [
     {
-      "eyebrow": "01 · A EQUIPE",
-      "title": "Quem somos",
-      "body": "Adicionar aqui a apresentação da equipe, as contribuições e os acordos de trabalho confirmados. As responsabilidades individuais e a autoria dos slides ainda precisam de confirmação."
+      "eyebrow": "01 · O PROBLEMA",
+      "title": "Milhares de quedas virando chamados duplicados",
+      "body": "Quando uma fibra rompe, falta energia em um bairro ou falha uma OLT/PON, centenas ou milhares de clientes caem ao mesmo tempo e acionam o suporte antes de existir um diagnóstico consolidado."
     },
     {
-      "eyebrow": "02 · O DESAFIO",
-      "title": "A que estamos respondendo",
-      "body": "Adicionar o enunciado e a interpretação da equipe depois que o grupo os revisar e confirmar. Este starter não infere requisitos nem propõe uma solução de negócio."
+      "eyebrow": "02 · A EQUIPE (SLIDE 2)",
+      "title": "SignalX · papéis no projeto",
+      "body": "Alex (Simulador e pitch) · Bernardo (Banco PostgreSQL/Flyway) · Davi (Incidentes e avisos) · Hugo (Fila RabbitMQ, métricas e CI) · João (Painel Flutter web) · Vitor (Detector e API REST)."
     },
     {
-      "eyebrow": "03 · NOSSA ABORDAGEM",
-      "title": "Como estamos trabalhando",
-      "body": "Starter técnico atual: cliente Flutter e API Java/Spring. A equipe vai decidir o primeiro fluxo de demonstração, o modelo de dados, as plataformas e o comportamento do produto. Registrar as decisões antes de implementar."
+      "eyebrow": "03 · ROTEIRO DO DEMO (3–5 MIN)",
+      "title": "Banca injeta falha → Incidentes → Atendimento → Métricas",
+      "body": "1) Antes de começar: docker compose down -v para zerar métricas antigas. 2) Na aba Simulador, a banca escolhe o tipo de falha e o local (CTO, PON, OLT ou área). 3) Na aba Incidentes, mostramos o incidente único aberto com causa provável, afetados e timeline. 4) Em Atendimento, consultamos um cliente (ex.: 42) e vemos a orientação pronta. 5) Em Métricas, comprovamos tempo de detecção, acerto da causa e 0 falsos alarmes/duplicados."
     },
     {
-      "eyebrow": "04 · O PRODUTO",
-      "title": "Uma prévia pronta para evoluir",
-      "body": "O link atual do produto abre uma prévia neutra do starter. Ela oferece acesso à conta e um espaço ainda vazio; ainda não é a solução do desafio. Adicionar aqui capturas aprovadas, etapas da demo e capacidades confirmadas."
+      "eyebrow": "04 · ARQUITETURA (1 SLIDE)",
+      "title": "Simulador → RabbitMQ → Detector → PostgreSQL → Painel",
+      "body": "Topologia sintética determinística (3.072 clientes em 3 OLTs, 24 PONs, 192 CTOs e 12 áreas) guiada por SIGNALX_SEED. O simulador envia eventos via RabbitMQ para o FaultDetector (regras determinísticas), que persiste incidentes no PostgreSQL (índices únicos impedem duplicidade) e alimenta o painel Flutter web via REST + JWT."
     },
     {
-      "eyebrow": "05 · ENTREGA",
-      "title": "Próximos passos",
-      "body": "Cada pessoa pode contribuir com um item pequeno e revisável pelo GitHub. Usar Jira e GitHub Issues para decisões e bloqueios. Manter o pitch alinhado ao que o produto realmente demonstra."
+      "eyebrow": "05 · CHECKLIST DA APRESENTAÇÃO",
+      "title": "Backup em vídeo e evidências",
+      "body": "Incluir print real da aba Métricas no deck (comprovação de 0 falsos alarmes/duplicados), gravar vídeo de backup (Win+G ou OBS) com a mesma semente reproduzível e ensaiar o roteiro completo pelo menos 2 vezes dentro de 3 a 5 minutos."
     }
   ],
-  "notice": "Rascunho · Produto, interpretação do desafio, responsabilidades e plataformas finais dependem da confirmação da equipe."
+  "notice": "Antes da demo ao vivo: rodar docker compose down -v && docker compose up --build (com SIGNALX_SEED=2026) para garantir métricas limpas e cenário reproduzível."
 }

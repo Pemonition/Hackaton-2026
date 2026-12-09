@@ -40,7 +40,11 @@
       "https://github.com/Pemonition/Hackaton-2026/issues/24"
     ],
     [
-      "Board",
+      "Jira (quadro)",
+      "https://signalx-hackathon.atlassian.net/jira/software/projects/KAN/boards/2"
+    ],
+    [
+      "Board GitHub",
       "https://github.com/Pemonition/Hackaton-2026/issues"
     ]
   ],
@@ -364,6 +368,41 @@
       "summary": "Equipe confirmou: foco na web. João sem Docker precisa de API e usuário para testar as telas.",
       "who": "João",
       "action": "Rodar o Flutter local apontando para a API do Render e criar conta lá; dúvidas de API no issue #31."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Jira",
+      "summary": "Quadro próprio do SignalX criado no Jira, com as 19 tarefas do GitHub importadas (o número do GitHub vem no título). Time todo adicionado.",
+      "who": "Todos",
+      "action": "Aceitar o convite do Jira e mover o seu card para Em andamento ao começar."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "João abriu o PR #34 (Figma no painel, issue #21). CI verde.",
+      "who": "João",
+      "action": "Revisão do Hugo e do time; merge após aprovação."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "Vitor abriu o PR #36 (detecção < 10 s com falhas sobrepostas, issue #18). CI verde.",
+      "who": "Vitor",
+      "action": "Revisão e merge após aprovação."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "PR #35: painel funciona de qualquer dispositivo e ganha conta de demo (auditoria #33).",
+      "who": "Hugo",
+      "action": "Revisão do time."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "PRs aguardando revisão do time: #26 (uso de IA), #27 (apresentação + vídeos no hub), #32 (docs atualizados).",
+      "who": "Todos",
+      "action": "Revisores marcados no GitHub: aprovar ou comentar até o início da aula."
     }
   ],
   "ai": {

@@ -28,6 +28,10 @@
       "https://hackathon-2026-api.onrender.com/"
     ],
     [
+      "Apresentação (slides)",
+      "https://hackathon-2026-api.onrender.com/pitch/slides.html"
+    ],
+    [
       "Pitch",
       "https://hackathon-2026-api.onrender.com/pitch/index.html"
     ],
@@ -36,11 +40,15 @@
       "https://github.com/Pemonition/Hackaton-2026"
     ],
     [
+      "Jira (board KAN)",
+      "https://signalx-hackathon.atlassian.net/jira/software/projects/KAN/boards/2"
+    ],
+    [
       "Issue #24 (leia primeiro)",
       "https://github.com/Pemonition/Hackaton-2026/issues/24"
     ],
     [
-      "Board",
+      "Issues",
       "https://github.com/Pemonition/Hackaton-2026/issues"
     ]
   ],

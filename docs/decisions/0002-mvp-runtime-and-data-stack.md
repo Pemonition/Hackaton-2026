@@ -1,12 +1,12 @@
 # ADR 0002: MVP runtime, queue and database
 
 - Date: 2026-12-09
-- Status: Proposed — the team confirms or changes it at the start of the 2026-12-09 class session (Issue #2).
-- Inputs: the team's own interpretation in the Day 02 daily minutes (Ata Dia 02) and Hugo's goal statement. The official challenge document was not processed by AI tools, per the organizer's instruction; the team checks this proposal against it.
+- Status: Proposed — team confirmation is still required before parallel implementation (Issue #2).
+- Inputs: official Unifique challenge text supplied by Hugo on 2026-12-09, the team's Day 02 daily minutes (Ata Dia 02), and repository inspection. This ADR proposes implementation choices; only the requirements listed in `docs/hackathon-scope.md` are mandatory.
 
 ## Context
 
-The team's minutes describe the planned MVP in its own words:
+The official brief requires the seeded synthetic fiber simulator, queue, Java/C# detector, one incident per failure with idempotent customer aggregation, timeline and recovery closure, simulated notices, customer lookup, operations panel, demo metrics, one-command Compose, README, Git history, and judge access. The team's minutes align with this but do not select every implementation detail:
 
 - Distinguish isolated outages from massive failures, and handle customer contacts that arrive late without duplicating incidents.
 - Integrate a network simulator, an event queue, a Java backend (REST API and detection), a database, a Flutter panel, and Docker Compose.
@@ -15,18 +15,18 @@ The team's minutes describe the planned MVP in its own words:
 
 Hugo's goal: a visual, simple, intuitive, and functional prototype that shows how massive network failures are detected and affected customers are notified.
 
-Constraints: three working sessions remain (2026-12-09 to 2026-12-11); demo machines are student laptops; no credentials in Git.
+Constraints: three working sessions remain (2026-12-09 to 2026-12-11); demo machines are student laptops; use synthetic data unless Unifique explicitly indicates an allowed public dataset; no credentials in Git. The repo is private today, while the brief requires judge access; Hugo must confirm the access method.
 
 ## Decision (proposed)
 
-1. **Docker Compose is the official way to run the MVP.** One `docker compose up --build` starts every service. The Render deployment is a secondary showcase, updated only if time allows.
-2. **Keep PostgreSQL** (already in Compose, Flyway, CI, and Render/Neon). Do not migrate to SQL Server unless the team identifies a hard requirement for it.
-3. **RabbitMQ** is the queue between the simulator and the detector (Spring AMQP; its management UI makes the message flow visible during the demo).
-4. **Two Java services, not more:**
+1. **Docker Compose is required by the brief.** One documented command must start every service needed for the MVP. Render is a secondary showcase and does not replace the Compose demo.
+2. **Keep PostgreSQL as the current proposal** (already in Compose, Flyway, CI, and Render/Neon). The challenge does not mandate a database. Do not migrate to SQL Server without a concrete team decision.
+3. **RabbitMQ is the proposed queue** between simulator and detector (Spring AMQP; the management UI can make message flow visible). The brief requires a queue but does not mandate RabbitMQ.
+4. **Two Java services, not more, as a low-change proposal.** Java satisfies the allowed Java-or-C# detector requirement; simulator language is not prescribed:
    - `simulator`: generates network events and customer contacts from a configurable seed, so a demo scenario can be repeated, and publishes them to RabbitMQ.
    - `api` (the existing Spring Boot app): consumes events, runs detection and correlation, manages incidents, records simulated customer notifications, and serves the REST API.
 5. **Flutter web panel** reads the REST API by polling every 2–3 seconds. Server-sent events are an optional improvement after the flow works end to end.
-6. **Event contract first.** A versioned JSON contract for network events and customer contacts (`docs/event-contract.md`) (to be added after this ADR is accepted) is agreed before parallel work starts, so every person can work against it with mocks.
+6. **Event contract first.** Agree on versioned JSON contracts for network events and customer contacts before parallel implementation, so contributors can work against shared mock payloads. Keep simulator ground truth out of detector input and use it only for scoring demo metrics.
 
 ## Why PostgreSQL rather than SQL Server
 
@@ -76,21 +76,25 @@ These follow from the team's own minutes (late contacts must not duplicate incid
 
 ## Team alignment check
 
-The team fills this in after reading the challenge document itself. Any row marked "contradicts" changes this ADR before it is accepted.
+The team confirms the implementation choices below against the supplied official brief. Any contradiction would require revising this ADR before acceptance.
 
-| Decision | Document requires / allows / does not mention / contradicts | Notes |
+| Decision | Challenge alignment | Notes |
 |---|---|---|
-| Docker Compose as the official run path | | |
-| Java for the detector and simulator | | |
-| RabbitMQ as the event queue | | |
-| PostgreSQL as the database | | |
-| Flutter web panel | | |
-| Repository access for the judges | | |
-| Data used by the simulator | | |
+| One-command Docker Compose | **Requires** | Compose must start the demonstrable prototype; the exact command belongs in README. |
+| Java detector | **Allows** | Detector may be Java or C#. Existing starter already uses Java/Spring. |
+| Java simulator | **Does not specify** | Simulator language is open; Java reduces build and contract complexity. |
+| RabbitMQ | **Requires a queue; does not specify vendor** | RabbitMQ is a proposal only. |
+| PostgreSQL | **Does not specify database** | Existing Compose/Neon setup is viable; SQL Server is not required by the brief. |
+| Flutter web panel | **Allows** | Panel may be Flutter or web; existing client is Flutter Web. |
+| Repository access for judges | **Requires access** | The brief does not say the repository must be public. Confirm invitations/access method with Hugo and organizers. |
+| Synthetic/public data | **Requires constraint** | Use synthetic data or only public datasets indicated by Unifique; no real subscriber data. |
+| Fixed seed and live fault selection | **Requires** | Replay a scenario and let the panel choose failure type and location. |
+| Demo metrics | **Requires** | Detection time, detected failures, false alarms, cause accuracy, and percentage of contacts received after notice. |
+| No committed passwords or keys | **Requires** | Final Compose/demo path must use local ignored config or generated values; current fallback values are development-only but checked into Compose. |
 
 ## Consequences
 
-- The Akademos architecture entry and the minutes must be corrected from SQL Server to PostgreSQL if this is accepted.
-- If the team chooses SQL Server instead, decide by the start of 2026-12-09 and migrate on a branch before domain tables are added.
+- The Akademos architecture entry and minutes must reflect the official requirements accurately. PostgreSQL remains a team choice, not a challenge requirement.
+- If the team chooses SQL Server instead, decide quickly and migrate on a branch before domain tables are added; the challenge does not require that switch.
 - RabbitMQ and the simulator run only in Compose. Showing them on Render would need a hosted broker; that is out of scope unless time remains.
-- Domain tables and endpoints follow the event contract and the team's interpretation; they are added as new Flyway migrations.
+- Domain tables and endpoints follow the confirmed event contract and required incident lifecycle; add them as new Flyway migrations.

@@ -1,6 +1,8 @@
 # Hackathon Starter
 
-A small Flutter + Java starter for the hackathon. It provides account registration/sign-in, a protected API profile, health status, and a neutral SignalX workspace preview. Product behavior, entities, and workflow remain for the team to define.
+A Flutter + Java starter for the hackathon. It provides account registration/sign-in, a protected API profile, health status, and a neutral SignalX workspace preview. The official Unifique challenge requirements and proposed acceptance checklist are in [docs/hackathon-scope.md](docs/hackathon-scope.md).
+
+**Challenge status:** this repository is still a starter, not yet a compliant MVP. It does not yet contain the seeded network simulator, event queue, mass-failure detector, incident lifecycle, simulated notices, support lookup, operations panel, or required scorecard. The current Compose file starts only the API and database, not the full demo. Compose has development-only fallback credentials that must be replaced/removed from the final judging path. Do not present these as implemented.
 
 ## Included
 
@@ -53,9 +55,9 @@ Useful routes:
 
 See [docs/deployment.md](docs/deployment.md). Do not commit connection strings or JWT secrets.
 
-## Team-defined scope
+## Official challenge scope
 
-Record the team's own interpretation and decisions in [docs/hackathon-scope.md](docs/hackathon-scope.md). Keep business entities, authorization roles, and product behavior out of the starter until the team decides them.
+Track official requirements, acceptance criteria, proposals, and open team decisions in [docs/hackathon-scope.md](docs/hackathon-scope.md) and its linked ADRs. Implement product entities and behavior to meet the confirmed MVP flow.
 
 ## Authentication prototype
 

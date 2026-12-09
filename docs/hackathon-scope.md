@@ -1,4 +1,6 @@
-# Challenge scope — pending official brief
+# Challenge scope
+
+> Update 2026-12-09: the MVP flow is implemented; see README.md (run, architecture, decisions, limitations) and docs/event-contract.md. The fields below remain for the team to confirm.
 
 The team chose Flutter for the client and Java for the API. The client contains a neutral sign-in and workspace preview; the fields below remain for the team to define.
 

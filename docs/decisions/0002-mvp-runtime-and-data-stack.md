@@ -41,6 +41,53 @@ Constraints: three working sessions remain (2026-12-09 to 2026-12-11); demo mach
 
 Nothing in the team's interpretation needs an engine-specific feature. The engine does not change what the demo shows; switching costs integration time and laptop memory. Database modeling (tables, relationships, queries) proceeds the same on PostgreSQL.
 
+## Components and data flow
+
+```mermaid
+flowchart LR
+  S[simulator<br/>Java] -->|network events<br/>customer contacts| Q[(RabbitMQ)]
+  Q --> D[api: detector<br/>Spring Boot]
+  D --> I[incident service]
+  I --> N[simulated customer<br/>notifications]
+  I --> P[(PostgreSQL<br/>Flyway)]
+  N --> P
+  W[Flutter web panel] -->|REST, polling| R[api: REST]
+  R --> P
+```
+
+| Component | Responsibility | Proposed owner (team confirms) |
+|---|---|---|
+| Event contract | JSON format for network events and customer contacts, versioned in `docs/` | Hugo, with Vitor |
+| `simulator` | Generates events and late customer contacts; publishes to RabbitMQ | Alex, with Davi |
+| Detector (in `api`) | Separates isolated outages from massive failures | Vitor |
+| Incident service (in `api`) | One incident per failure; links late contacts without duplicates; keeps history | Davi |
+| Database | Tables, relationships, queries as Flyway migrations; Compose and README | Bernardo |
+| Panel | Flutter web screens from the Figma prototype, first against mock JSON | João |
+| Integration and review | Compose skeleton, end-to-end flow, code review | Hugo |
+
+## Data integrity rules
+
+These follow from the team's own minutes (late contacts must not duplicate incidents; standardized events):
+
+- Every event and contact carries a unique ID; the consumer ignores IDs it has already processed (idempotent consumption).
+- A customer is linked to an incident at most once (unique constraint on incident + customer).
+- Events store both when they happened and when they were received, so late contacts can be attached to the incident that was already open.
+- Credentials (database, broker, JWT) come from a local `.env` that is not committed; `.env.example` holds only placeholders.
+
+## Team alignment check
+
+The team fills this in after reading the challenge document itself. Any row marked "contradicts" changes this ADR before it is accepted.
+
+| Decision | Document requires / allows / does not mention / contradicts | Notes |
+|---|---|---|
+| Docker Compose as the official run path | | |
+| Java for the detector and simulator | | |
+| RabbitMQ as the event queue | | |
+| PostgreSQL as the database | | |
+| Flutter web panel | | |
+| Repository access for the judges | | |
+| Data used by the simulator | | |
+
 ## Consequences
 
 - The Akademos architecture entry and the minutes must be corrected from SQL Server to PostgreSQL if this is accepted.

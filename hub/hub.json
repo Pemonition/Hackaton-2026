@@ -330,6 +330,13 @@
       "summary": "Hub do time publicado em /hub/ com tarefas ao vivo, mural de fontes e uso de IA.",
       "who": "Hugo",
       "action": "Todos: abrir o hub no início da aula."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Hugo",
+      "summary": "Apresentação do Demo Day em HTML editável (mapa, roteiro, notas, editor, PDF), no mesmo formato do Coreletter.",
+      "who": "Todos",
+      "action": "Cada um revisa e ajusta a sua tela na seção Apresentação do hub."
     }
   ],
   "ai": {

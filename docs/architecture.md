@@ -1,60 +1,55 @@
 # Team architecture and alignment
 
-- Date: 2026-12-08
-- Status: Working baseline; product and persistence decisions remain open.
-- Source: team-provided group notes and repository inspection. The official challenge statement is not used here.
+- Date: 2026-12-09 (replaces the 2026-12-08 starter description)
+- Status: Current. The running system is described in [README.md](../README.md); decisions are in
+  [ADR 0002](decisions/0002-mvp-runtime-and-data-stack.md); the message contract is in
+  [event-contract.md](event-contract.md).
 
-## Team direction and ownership
-
-The team selected Flutter for the client and Java for the API. Flutter/Dart will consume the Java API; Dart remains the client language for client-side work.
-
-The group notes list the following responsibilities. The export does not show individual confirmation from every member, so treat this as the team's communicated role split:
-
-| Person | Responsibility stated in the group |
-|---|---|
-| Hugo | Technical leadership and architecture; define Java backend structure, coordinate Flutter/API/database integration, review code and integrations, and help resolve technical blockers. |
-| Vitor | Backend and business rules; Java/Spring features, data structures, SQL Server connectivity, and functional checks. |
-| Alex | Backend endpoints and integration; visual/usability review and pitch presentation. |
-| Davi | Backend features and API operations; programming logic, functional checks, and activity organization. |
-| João | Flutter screens, navigation, UI components, Java API consumption, and client data integration. |
-| Bernardo | Database structure, SQL Server tables/relationships/queries, Java integration, technical documentation, planning, and deployment preparation. |
-
-The team name is **SignalX** (registered on Akademos as team EQ7), and the team logo reads `SignalX — Intelligent Signal & Fault Detection`. `SentinelNet` was an earlier draft team name and is no longer used. The solution name registered by the team on Akademos is **Red Signal Alert** (RSA), which also names the Figma screen prototype; `Red Zone` and `Red Signal` were earlier candidates. Whole-team confirmation of the solution name is tracked in Issue #4.
-
-## Working product direction — not a specification
-
-The group discussed capturing a high volume of incidents in real time, correlating incidents that may have one cause, and ordering or standardizing them. This is a working direction only. The team has not recorded the incident source, event fields, correlation method, ordering meaning, product flow, or acceptance criteria. Do not build domain endpoints or data models from these phrases alone.
-
-## Current repository architecture — verified in code
+## Current architecture — verified in code (`main`)
 
 ```mermaid
 flowchart LR
-  F[Flutter web preview<br/>Dart; email/password auth] -->|HTTP JSON + bearer JWT| A[Java 25 / Spring Boot API]
-  A -->|Spring Data JPA + Flyway| D[PostgreSQL on Neon]
-  R[Render web service<br/>single-origin web + API] --> A
+  S[Simulator<br/>Java, seeded topology] -->|events + contacts| Q[(RabbitMQ)]
+  S -->|ground truth| Q
+  Q --> D[Detector<br/>rule-based, every 2 s]
+  D --> I[Incident service<br/>timeline + simulated notices]
+  I --> P[(PostgreSQL + Flyway)]
+  Q -->|ground truth| M[Metrics]
+  W[Flutter web panel] -->|REST + JWT, polling 3 s| A[Spring Boot REST API]
+  A --> P
+  A -->|fault injection| Q
 ```
 
-The current API exposes:
+- One Java 25 / Spring Boot 3.5 image runs as `api` (detector + REST) or `simulator`, selected by
+  environment flags. Docker Compose (`docker compose up --build`) runs db, RabbitMQ, api and simulator.
+- Render runs the same image as one process with an in-memory queue and Neon PostgreSQL.
+- REST API: `/auth/register`, `/auth/login`, `/api/me`, `/api/incidents`, `/api/incidents/{id}`,
+  `/api/support/customers/{id}`, `/api/topology`, `/api/simulator/faults` (list, inject, end), `/api/metrics`,
+  `/health/live`, `/health/ready`.
+- Static pages: Flutter panel at `/`, pitch at `/pitch/`, team hub at `/hub/`.
+- Detection, incident and metric rules, and known limitations: see README.
 
-- `POST /auth/register` and `POST /auth/login` for generic email/password accounts.
-- `GET /api/me` as a protected JWT example.
-- `GET /health/live` and `GET /health/ready` for process and database health.
+## Team and ownership
 
-The Flutter preview calls register/login, then loads `/api/me`, and displays `/health/ready`. Its workspace modules are empty; no incident data, lifecycle, correlation logic, or product rules are implemented. Access tokens stay in client memory for one hour, so refreshing signs out. Email confirmation, password recovery, token revocation, and roles are not implemented. The current backend and hosting configuration use PostgreSQL/Neon; Render deploys the combined Flutter/Java service. These are facts about the starter, not yet a confirmed team decision about the final product database.
+The team name is **SignalX** (Akademos team EQ7); the solution is **Red Signal Alert** (RSA). The panel is
+web-first (team agreement in the group chat, 2026-12-09). Module owners are listed in README
+("Repository map and owners"); per-person work orders are in the team hub.
 
-## Decision required before persistence work
+| Person | Role stated in the group (2026-12-07) | Current module |
+|---|---|---|
+| Hugo | Technical leadership, architecture, integration and review | Queue, metrics, Compose/CI, review and merge |
+| Vitor | Backend and business rules | Detector (#18), REST API |
+| Alex | Endpoints, integration, usability review and pitch | Simulator test (#19), demo script (#23) |
+| Davi | Backend features and API operations | Incidents validation (#22), REST API |
+| João | Flutter screens and API consumption | Panel / Figma (#21) |
+| Bernardo | Database, documentation, planning, deployment | Database docs (#20) |
 
-The group role descriptions refer to SQL Server for Vitor and Bernardo, while the current repository and deployed service use PostgreSQL on Neon. The notes do not explicitly decide whether SQL Server is required or whether Neon/PostgreSQL remains the target. Keep the existing service intact until the team records one choice. A database-engine change affects the driver, connection configuration, migrations, local compose setup, and deployment plan.
+The 2026-12-07 role list mentioned SQL Server; the implementation uses PostgreSQL. The team confirms the
+engine in Issue #2.
 
-## Hugo's first architecture task
+## Open decisions
 
-Keep the actual Flutter → Java API → database boundary documented, get the database engine confirmed with the team before adding persistence-specific product work, then define only the API contract needed for the agreed demo flow.
-
-### Open decisions to capture
-
-- Whole-team confirmation of the solution name (Red Signal Alert) and the product description.
-- First demo flow and the meaning of incident correlation and ordering.
-- Incident source and minimum data fields.
-- SQL Server versus the existing Neon/PostgreSQL setup.
-- Flutter platform target and API base-URL configuration for development/demo.
-- Who owns the presentation slides; the group explicitly left this undecided for later.
+- Database engine confirmation (Issue #2).
+- Demo account and admin role (Issue #29); session kept on refresh (Issue #28).
+- Support lookup fields and manual incident actions (Issue #31).
+- Task board: GitHub only or Jira connected to GitHub (Issue #30).

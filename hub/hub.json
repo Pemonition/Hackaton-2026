@@ -182,18 +182,30 @@
         "frontend/lib/panel/incidents_view.dart, support_view.dart, simulator_view.dart, metrics_view.dart"
       ],
       "steps": [
-        "Foco é web: o painel já existe em frontend/lib/panel e roda em localhost:8080 e no Render. App mobile só depois do Demo Day (o mesmo código Flutter compila para Android).",
-        "Aplique cores e tipografia do Figma em widgets.dart e ajuste os cards.",
-        "Confira em 1366px e no celular. Os dados chegam a cada 3 s; não mude campos JSON sem avisar."
+        "Sem Docker: rode o Flutter apontando para a API do Render e crie sua conta na tela de login.",
+        "Crie a branch feat/21-painel-figma, aplique o Figma em widgets.dart e nas telas, veja com hot reload (r).",
+        "flutter analyze sem erros → commit → push → PR com Closes #21 e prints. Depois do merge, o Render publica a main em ~10 min."
       ],
       "cmds": [
         [
-          "Hot reload contra a API local",
-          "cd frontend\nflutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080"
+          "1. Baixar o projeto (só na 1ª vez)",
+          "git clone https://github.com/Pemonition/Hackaton-2026.git\ncd Hackaton-2026"
         ],
         [
-          "Antes do PR",
-          "flutter analyze"
+          "2. Branch nova a partir da main",
+          "git checkout main\ngit pull\ngit checkout -b feat/21-painel-figma"
+        ],
+        [
+          "3. Rodar o painel contra a API do Render",
+          "cd frontend\nflutter pub get\nflutter run -d chrome --dart-define=API_BASE_URL=https://hackathon-2026-api.onrender.com"
+        ],
+        [
+          "4. Antes do commit",
+          "flutter analyze\ndart format lib"
+        ],
+        [
+          "5. Commit e push",
+          "cd ..\ngit add frontend\ngit commit -m \"feat(panel): aplica cores e cards do Figma\"\ngit push -u origin feat/21-painel-figma"
         ]
       ],
       "tools": [

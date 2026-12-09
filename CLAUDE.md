@@ -1,9 +1,9 @@
 # Repository instructions
 
 ## Scope
-- This repository is a Flutter + Java hackathon starter.
-- Keep the API and client shell small until the team defines product requirements and screens.
-- Do not invent business entities, roles, integrations, or acceptance criteria.
+- SignalX: MVP that detects massive failures in a simulated fiber network, opens one incident per failure, notifies affected customers (simulated) and supports the help desk. See README.md.
+- Keep the MVP flow working end to end (simulator -> RabbitMQ -> detector/incidents -> Flutter panel) before optional extras.
+- Use only synthetic data. Do not invent roles, external integrations or acceptance criteria beyond what the team records.
 
 ## Stack and conventions
 - Flutter client in `frontend/`.

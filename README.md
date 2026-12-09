@@ -63,8 +63,9 @@ flowchart LR
 - Probable cause: an active equipment alarm on the node → **equipment failure**; otherwise the majority ONU
   reason: dying gasp → **power outage** (located by area), loss of signal → **fiber cut** (located in the
   OLT/PON/CTO tree).
-- The largest valid node wins, after 3 s without new outages under it, so one failure opens one incident.
-  A smaller incident that later turns out to be part of a larger one is merged into it.
+- The largest valid settled node wins, after 3 s without new outages under it. A larger unsettled candidate
+  does not block a smaller settled candidate; if the larger candidate later settles, it absorbs the smaller
+  incident in the same OLT/PON/CTO tree.
 - Offline customers that do not form a candidate for 20 s are **isolated outages**: no incident; their
   contacts become individual tickets.
 - The incident closes when 90% of its customers are back online (and the equipment alarm cleared).

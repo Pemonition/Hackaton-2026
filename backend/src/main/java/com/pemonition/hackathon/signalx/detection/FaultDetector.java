@@ -163,8 +163,11 @@ public class FaultDetector {
 
     @Scheduled(fixedDelay = 2000, initialDelay = 5000)
     public synchronized void evaluate() {
+        evaluateAt(Instant.now());
+    }
+
+    synchronized void evaluateAt(Instant now) {
         if (!running) return;
-        var now = Instant.now();
         attachToActiveIncidents();
         openNewIncidents(now);
         classifyIsolated(now);
@@ -183,9 +186,7 @@ public class FaultDetector {
 
     private void openNewIncidents(Instant now) {
         var nodeIds = new LinkedHashSet<String>();
-        offline.forEach((customerId, state) -> {
-            if (state.incidentId == null) nodeIds.addAll(topology.containers(customerId));
-        });
+        offline.keySet().forEach(customerId -> nodeIds.addAll(topology.containers(customerId)));
         var candidates = new ArrayList<Candidate>();
         for (var nodeId : nodeIds) {
             var candidate = candidate(topology.node(nodeId), now);
@@ -195,6 +196,8 @@ public class FaultDetector {
 
         var claimed = new HashSet<String>();
         for (var candidate : candidates) {
+            log.info("cand {} cause={} settled={} offline={}", candidate.node().id(), candidate.cause(),
+                    candidate.settled(), candidate.offlineIds().size());
             if (claimed.containsAll(candidate.offlineIds())) continue;
             if (candidate.unassigned().isEmpty() && candidate.children().isEmpty()) continue;
             var coveredByActive = incidents.active().stream().anyMatch(incident ->
@@ -202,8 +205,8 @@ public class FaultDetector {
                             || (candidate.node().type() != NodeType.AREA && incident.root().type() != NodeType.AREA
                             && topology.isTreeAncestorOrSelf(incident.root().id(), candidate.node().id())));
             if (coveredByActive) continue;
-            claimed.addAll(candidate.offlineIds());
             if (!candidate.settled()) continue; // wait: a larger failure may still be arriving
+            claimed.addAll(candidate.offlineIds());
 
             var incident = incidents.open(candidate.node(), candidate.cause(), candidate.unassigned(), candidate.children(), candidate.firstAt(), now);
             for (var customerId : incident.members()) {

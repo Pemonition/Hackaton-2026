@@ -35,9 +35,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * Generates continuous synthetic network activity: telemetry (normal operation), isolated outages and
  * reconnections, massive faults (fiber cut, power outage, equipment failure) and customer contacts that
- * arrive with a delay. All state changes run on one scheduler thread and every random choice comes from
- * one {@link Random} built from the configured seed, so the same seed replays the same scenario
- * (manual injections from the panel add their own events on top).
+ * arrive with a delay. All state changes run on one scheduler thread and automatic choices come from
+ * one {@link Random} built from the configured seed, while manual injections use a separate
+ * {@link Random} so they do not perturb the seeded scenario.
  */
 @Component
 @ConditionalOnProperty(name = "signalx.simulator.enabled", havingValue = "true")
@@ -49,6 +49,7 @@ public class NetworkSimulator {
     private final EventBus bus;
     private final SignalxProperties.Simulator settings;
     private final Random random;
+    private final Random manualRandom;
     private final List<String> customerIds;
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(runnable -> {
         var thread = new Thread(runnable, "network-simulator");
@@ -59,7 +60,7 @@ public class NetworkSimulator {
     /** customerId -> ISOLATED or the faultId that keeps the customer offline. */
     private final Map<String, String> offline = new HashMap<>();
     private final Map<String, ActiveFault> faults = new LinkedHashMap<>();
-    private final String runId = Long.toString(System.currentTimeMillis(), 36);
+    private final String runId;
     private long sequence;
     private long tick;
     private long nextMassiveAt;
@@ -72,7 +73,13 @@ public class NetworkSimulator {
         this.bus = bus;
         this.settings = properties.simulator();
         this.random = new Random(properties.seed());
+        this.manualRandom = new Random(properties.seed() ^ 0x9E3779B97F4A7C15L);
+        this.runId = "s" + Long.toUnsignedString(properties.seed(), 36);
         this.customerIds = List.copyOf(topology.customers().keySet());
+    }
+
+    String runId() {
+        return runId;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -96,7 +103,7 @@ public class NetworkSimulator {
         }
     }
 
-    private void tick() {
+    void tick() {
         tick++;
         for (var i = 0; i < settings.telemetryPerSecond(); i++) {
             var customerId = randomCustomer();
@@ -145,7 +152,7 @@ public class NetworkSimulator {
         }
     }
 
-    private void handle(ControlCommand command) {
+    void handle(ControlCommand command) {
         try {
             if (ControlCommand.START_FAULT.equals(command.action())) {
                 var duration = command.durationSeconds() == null ? settings.manualFaultSeconds() : command.durationSeconds();
@@ -174,6 +181,7 @@ public class NetworkSimulator {
             throw new IllegalArgumentException("invalid fault location " + cause + " @ " + nodeId);
         }
         var faultId = "F-%s-%03d".formatted(runId, ++faultCounter);
+        var rng = "MANUAL".equals(origin) ? manualRandom : random;
         var reason = switch (cause) {
             case FIBER_CUT -> DownReason.LOS;
             case POWER_OUTAGE -> DownReason.DYING_GASP;
@@ -181,7 +189,7 @@ public class NetworkSimulator {
         };
         var affected = new ArrayList<String>();
         for (var customerId : node.customerIds()) {
-            if (cause == FaultCause.POWER_OUTAGE && random.nextDouble() >= settings.powerAffectedShare()) continue;
+            if (cause == FaultCause.POWER_OUTAGE && rng.nextDouble() >= settings.powerAffectedShare()) continue;
             var previous = offline.get(customerId);
             if (previous != null && !ISOLATED.equals(previous)) continue; // already in another fault
             affected.add(customerId);
@@ -191,12 +199,12 @@ public class NetworkSimulator {
             var wasOffline = offline.containsKey(customerId);
             offline.put(customerId, faultId);
             if (!wasOffline) {
-                later(random.nextInt(2_000), () -> {
+                later(rng.nextInt(2_000), () -> {
                     if (faultId.equals(offline.get(customerId))) emit(EventType.ONU_DOWN, customerId, null, reason);
                 });
             }
-            if (random.nextDouble() < settings.contactProbability()) {
-                var delay = 2_000 + (long) Math.min(110_000, -Math.log(1 - random.nextDouble()) * 20_000);
+            if (rng.nextDouble() < settings.contactProbability()) {
+                var delay = 2_000 + (long) Math.min(110_000, -Math.log(1 - rng.nextDouble()) * 20_000);
                 later(delay, () -> emit(EventType.CUSTOMER_CONTACT, customerId, null, null));
             }
         }
@@ -211,9 +219,10 @@ public class NetworkSimulator {
         var fault = faults.remove(faultId);
         if (fault == null) return;
         var truth = fault.truth();
+        var rng = "MANUAL".equals(truth.origin()) ? manualRandom : random;
         if (truth.cause() == FaultCause.EQUIPMENT_FAILURE) emit(EventType.EQUIPMENT_CLEAR, null, truth.nodeId(), null);
         for (var customerId : fault.customers()) {
-            later(random.nextInt(3_000), () -> {
+            later(rng.nextInt(3_000), () -> {
                 if (faultId.equals(offline.get(customerId))) {
                     offline.remove(customerId);
                     emit(EventType.ONU_UP, customerId, null, null);

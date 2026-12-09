@@ -28,10 +28,11 @@ Create an account on the sign-in screen (any email, password with 12+ characters
 4. **Métricas** — detection time, faults detected, false alarms, cause accuracy and the share of customer contacts that arrived after the notice.
 
 The simulator also creates massive failures by itself every ~2.5 minutes. Set `SIGNALX_AUTO_MASSIVE=false`
-to keep only isolated outages and drive the demo from the panel. `SIGNALX_SEED` changes the scenario;
-the same seed replays the same scripted events. Copying `.env.example` to `.env` is optional.
+to keep only isolated outages and drive the demo from the panel. Copying `.env.example` to `.env` is optional.
 
-Reset the demo data: `docker compose down -v` (drops the database volume).
+To replay a scenario cleanly, reset the database first (`docker compose down -v`) so metrics from earlier
+runs are cleared, keep the same `SIGNALX_SEED` (default `2026`), and run `docker compose up --build`.
+Manual fault injections from the panel use a separate RNG and do not alter the seeded automatic scenario.
 
 ## Architecture
 
@@ -119,6 +120,7 @@ same image as one process with an in-memory queue, because Render's free plan ha
 
 ## Development
 
-- API only: `docker compose build api`. Flutter: `cd frontend; flutter pub get; flutter analyze`.
+- API only: `docker compose build api`. Backend tests: `docker run --rm -v "${PWD}/backend:/src" -w /src maven:3.9-eclipse-temurin-25 mvn -q test`.
+- Flutter: `cd frontend; flutter pub get; flutter analyze`.
 - A database change is the next numbered Flyway migration; never edit an applied migration.
 - Secrets stay in `.env` (not committed) or the hosting provider. See [docs/deployment.md](docs/deployment.md).

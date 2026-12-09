@@ -19,7 +19,7 @@ The group notes list the following responsibilities. The export does not show in
 | João | Flutter screens, navigation, UI components, Java API consumption, and client data integration. |
 | Bernardo | Database structure, SQL Server tables/relationships/queries, Java integration, technical documentation, planning, and deployment preparation. |
 
-Hugo shared `SentinelNet` as the team name and a draft team biography. The supplied logo image reads `SignalX — Intelligent Signal & Fault Detection` and received a positive reply, so SignalX is the current working product identity. The conversation also explored `Red Zone`, `Red Signal`, and `Red Signal Alert`; explicit final confirmation of the product name and visual identity is not recorded. SentinelNet is the team name, while SignalX appears to be the solution identity.
+The team name is **SignalX** (registered on Akademos as team EQ7), and the team logo reads `SignalX — Intelligent Signal & Fault Detection`. `SentinelNet` was an earlier draft team name and is no longer used. The solution name registered by the team on Akademos is **Red Signal Alert** (RSA), which also names the Figma screen prototype; `Red Zone` and `Red Signal` were earlier candidates. Whole-team confirmation of the solution name is tracked in Issue #4.
 
 ## Working product direction — not a specification
 
@@ -52,7 +52,7 @@ Keep the actual Flutter → Java API → database boundary documented, get the d
 
 ### Open decisions to capture
 
-- Final product/solution name and approved logo/description.
+- Whole-team confirmation of the solution name (Red Signal Alert) and the product description.
 - First demo flow and the meaning of incident correlation and ordering.
 - Incident source and minimum data fields.
 - SQL Server versus the existing Neon/PostgreSQL setup.

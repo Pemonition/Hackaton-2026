@@ -19,6 +19,7 @@ COPY backend/pom.xml ./pom.xml
 COPY backend/src ./src
 COPY --from=flutter-build /workspace/frontend/build/web ./src/main/resources/static
 COPY pitch/ ./src/main/resources/static/pitch/
+COPY hub/ ./src/main/resources/static/hub/
 RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:25-jre

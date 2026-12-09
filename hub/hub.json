@@ -1,0 +1,355 @@
+{
+  "updatedAt": "2026-12-09",
+  "repo": "Pemonition/Hackaton-2026",
+  "metrics": {
+    "note": "Medido na main em 09/12 (PR #17), dados sintéticos.",
+    "items": [
+      [
+        "3.072",
+        "clientes sintéticos"
+      ],
+      [
+        "~8,5 s",
+        "detecção (meta < 10 s)"
+      ],
+      [
+        "0",
+        "falsos alarmes nos testes"
+      ],
+      [
+        "100%",
+        "acerto da causa"
+      ]
+    ]
+  },
+  "links": [
+    [
+      "Painel (demo)",
+      "https://hackathon-2026-api.onrender.com/"
+    ],
+    [
+      "Pitch",
+      "https://hackathon-2026-api.onrender.com/pitch/index.html"
+    ],
+    [
+      "Repositório",
+      "https://github.com/Pemonition/Hackaton-2026"
+    ],
+    [
+      "Issue #24 (leia primeiro)",
+      "https://github.com/Pemonition/Hackaton-2026/issues/24"
+    ],
+    [
+      "Board",
+      "https://github.com/Pemonition/Hackaton-2026/issues"
+    ]
+  ],
+  "people": [
+    {
+      "id": "vitor",
+      "name": "Vitor",
+      "login": "Vhs0808",
+      "area": "Detector",
+      "issues": [
+        18
+      ],
+      "color": "var(--v)",
+      "goal": "Detectar toda falha massiva em menos de 10 s, mesmo com falhas sobrepostas (hoje às vezes ~40 s).",
+      "files": [
+        "backend/src/main/java/com/pemonition/hackathon/signalx/detection/FaultDetector.java → evaluate(), openNewIncidents(), candidate()",
+        "backend/src/main/resources/application.properties → signalx.detector.*"
+      ],
+      "steps": [
+        "Suba o projeto e injete 2 falhas juntas na aba Simulador: Falha de equipamento em PON-01-05 e Falta de energia em AREA-05.",
+        "Na aba Métricas, olhe o “máx.” do tempo de detecção.",
+        "Logue os candidatos para ver quem bloqueia quem (um candidato grande ainda não estável segura os menores pelo set claimed)."
+      ],
+      "cmds": [
+        [
+          "Ver os logs do detector ao vivo",
+          "docker compose logs -f api | findstr /i \"cand Opened\""
+        ],
+        [
+          "Log sugerido dentro do loop de openNewIncidents()",
+          "log.info(\"cand {} cause={} settled={} offline={}\", candidate.node().id(),\n        candidate.cause(), candidate.settled(), candidate.offlineIds().size());"
+        ],
+        [
+          "Recompilar só a API",
+          "docker compose up --build api"
+        ]
+      ],
+      "tools": [
+        "IntelliJ IDEA ou VS Code com Extension Pack for Java",
+        "Aba Métricas do painel como placar",
+        "RabbitMQ UI para ver se a fila está acumulando"
+      ],
+      "done": "5 falhas sobrepostas detectadas em menos de 10 s e 0 falsos alarmes. PR com Closes #18."
+    },
+    {
+      "id": "alex",
+      "name": "Alex",
+      "login": "AleexEM",
+      "area": "Simulador + pitch",
+      "issues": [
+        19,
+        23
+      ],
+      "color": "var(--o)",
+      "goal": "Provar que a mesma semente gera a mesma rede (#19) e montar o roteiro do demo com vídeo de backup (#23).",
+      "files": [
+        "backend/src/main/java/com/pemonition/hackathon/signalx/topology/Topology.java",
+        "backend/src/main/java/com/pemonition/hackathon/signalx/simulator/NetworkSimulator.java",
+        "pitch/content.json"
+      ],
+      "steps": [
+        "Adicione a dependência de teste no backend/pom.xml.",
+        "Crie TopologyTest com as asserções abaixo e rode os testes.",
+        "Pitch em 3 a 5 min: problema → banca injeta a falha → Incidentes → Atendimento → Métricas → 1 slide de arquitetura. Grave o backup e ensaie 2x."
+      ],
+      "cmds": [
+        [
+          "Dependência no pom.xml",
+          "<dependency>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>spring-boot-starter-test</artifactId>\n  <scope>test</scope>\n</dependency>"
+        ],
+        [
+          "backend/src/test/java/.../topology/TopologyTest.java",
+          "@Test void sameConfigSameTopology() {\n    var p = new SignalxProperties(2026, 3, 8, 8, 16, \"memory\", null, null);\n    var a = Topology.generate(p); var b = Topology.generate(p);\n    assertEquals(3072, a.customers().size());\n    assertEquals(12, a.nodes(Topology.NodeType.AREA).size());\n    assertEquals(a.customers().keySet(), b.customers().keySet());\n}"
+        ],
+        [
+          "Rodar os testes sem Java instalado",
+          "docker run --rm -v \"${PWD}/backend:/src\" -w /src maven:3.9-eclipse-temurin-25 mvn -q test"
+        ]
+      ],
+      "tools": [
+        "OBS Studio ou Xbox Game Bar (Win+G) para gravar o backup",
+        "Aba Simulador para a demo ao vivo",
+        "SIGNALX_SEED no .env para repetir o cenário"
+      ],
+      "done": "Teste verde no CI, 3 linhas no README sobre repetir cenário, roteiro no PR e vídeo de backup no drive do time."
+    },
+    {
+      "id": "bernardo",
+      "name": "Bernardo",
+      "login": "bernardoraach",
+      "area": "Banco de dados",
+      "issues": [
+        20
+      ],
+      "color": "var(--g)",
+      "goal": "Banco revisado e explicado para a banca: diagrama, regras de integridade e consultas que provam o resultado.",
+      "files": [
+        "backend/src/main/resources/db/migration/V2__create_incident_tables.sql (já aplicada: não edite)",
+        "docs/database.md (novo)"
+      ],
+      "steps": [
+        "Crie docs/database.md com o diagrama ER em Mermaid (o GitHub desenha).",
+        "Explique as regras: um incidente ativo por local, cliente vinculado uma vez, contato com id único.",
+        "Teste as consultas do pitch no psql. Mudança de esquema nova vira V3__nome.sql."
+      ],
+      "cmds": [
+        [
+          "Diagrama no docs/database.md",
+          "```mermaid\nerDiagram\n  incidents ||--o{ incident_customers : afeta\n  incidents ||--o{ incident_timeline : registra\n  incidents ||--o{ customer_notifications : avisa\n  incidents ||--o{ customer_contacts : recebe\n```"
+        ],
+        [
+          "Incidentes por causa e tempo médio",
+          "SELECT probable_cause, count(*),\n       round(avg(extract(epoch FROM opened_at - first_event_at))) AS seg\nFROM incidents GROUP BY 1;"
+        ],
+        [
+          "Contatos por resultado",
+          "SELECT outcome, count(*) FROM customer_contacts GROUP BY 1;"
+        ]
+      ],
+      "tools": [
+        "DBeaver ou pgAdmin (host localhost, porta 5432, usuário postgres)",
+        "mermaid.live para testar o diagrama",
+        "psql via docker compose exec"
+      ],
+      "done": "docs/database.md no PR com diagrama, regras e consultas testadas."
+    },
+    {
+      "id": "joao",
+      "name": "João",
+      "login": "Joaopedrolsk",
+      "area": "Painel Flutter",
+      "issues": [
+        21
+      ],
+      "color": "var(--acc)",
+      "goal": "Levar as telas do Figma (Red Signal Alert) para o painel Flutter web que já roda na main: é ele que a banca vai ver no navegador.",
+      "files": [
+        "frontend/lib/panel/widgets.dart → cores e componentes (accent, panelCard, causeColor)",
+        "frontend/lib/panel/incidents_view.dart, support_view.dart, simulator_view.dart, metrics_view.dart"
+      ],
+      "steps": [
+        "Foco é web: o painel já existe em frontend/lib/panel e roda em localhost:8080 e no Render. App mobile só depois do Demo Day (o mesmo código Flutter compila para Android).",
+        "Aplique cores e tipografia do Figma em widgets.dart e ajuste os cards.",
+        "Confira em 1366px e no celular. Os dados chegam a cada 3 s; não mude campos JSON sem avisar."
+      ],
+      "cmds": [
+        [
+          "Hot reload contra a API local",
+          "cd frontend\nflutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080"
+        ],
+        [
+          "Antes do PR",
+          "flutter analyze"
+        ]
+      ],
+      "tools": [
+        "Flutter DevTools (inspetor de layout)",
+        "Chrome DevTools, modo dispositivo para testar celular",
+        "Figma Dev Mode para copiar cores e espaçamentos"
+      ],
+      "done": "flutter analyze sem erros e prints de antes e depois no PR."
+    },
+    {
+      "id": "davi",
+      "name": "Davi",
+      "login": "",
+      "area": "Incidentes",
+      "issues": [
+        22
+      ],
+      "color": "var(--y)",
+      "goal": "Provar que nunca duplicamos incidentes nem clientes e que o incidente fecha sozinho.",
+      "files": [
+        "backend/src/main/java/com/pemonition/hackathon/signalx/incident/IncidentService.java"
+      ],
+      "steps": [
+        "Crie/envie seu usuário do GitHub ao Hugo para receber o convite (o issue fica com o Hugo até lá).",
+        "Suba o projeto, deixe rodar 10 min e injete 3 falhas pela aba Simulador.",
+        "Rode as duas consultas: ambas devem voltar 0 linhas. Confira na linha do tempo o RESOLVED e o aviso de normalização."
+      ],
+      "cmds": [
+        [
+          "Entrar no banco",
+          "docker compose exec db psql -U postgres -d hackathon"
+        ],
+        [
+          "Cliente duplicado no mesmo incidente (esperado: 0 linhas)",
+          "SELECT incident_id, customer_id, count(*)\nFROM incident_customers GROUP BY 1,2 HAVING count(*) > 1;"
+        ],
+        [
+          "Mais de um incidente ativo no mesmo local (esperado: 0 linhas)",
+          "SELECT root_node_id, count(*) FROM incidents\nWHERE status = 'ACTIVE' GROUP BY 1 HAVING count(*) > 1;"
+        ]
+      ],
+      "tools": [
+        "Aba Incidentes para ver a linha do tempo",
+        "DBeaver ou psql",
+        "GitHub Desktop se preferir não usar o terminal"
+      ],
+      "done": "Resultado comentado no issue #22; qualquer erro vira issue bug."
+    },
+    {
+      "id": "hugo",
+      "name": "Hugo",
+      "login": "Pemonition",
+      "area": "Fila, métricas, CI, merge",
+      "issues": [],
+      "color": "var(--mute)",
+      "goal": "Manter a main rodando, revisar e fazer merge dos PRs, cuidar da fila, das métricas e deste hub.",
+      "files": [
+        "backend/src/main/java/com/pemonition/hackathon/signalx/queue/",
+        "backend/src/main/java/com/pemonition/hackathon/signalx/metrics/DemoMetrics.java",
+        "docker-compose.yml, .github/workflows/ci.yml",
+        "hub/hub.json"
+      ],
+      "steps": [
+        "Revisar PRs com CI verde na janela de merge.",
+        "Rodar o demo completo na main ao fim de cada aula.",
+        "Registrar no mural deste hub o que chegou de cada fonte."
+      ],
+      "cmds": [
+        [
+          "PRs esperando revisão",
+          "gh pr list --search \"review:required\""
+        ]
+      ],
+      "tools": [
+        "GitHub CLI",
+        "Claude Code (ver seção IA)"
+      ],
+      "done": "main verde e demo completo rodando ao fim de cada aula."
+    }
+  ],
+  "updates": [
+    {
+      "date": "2026-12-07",
+      "source": "GitHub",
+      "summary": "Repositório criado, time convidado e preview publicado no Render.",
+      "who": "Hugo",
+      "action": "Todos: aceitar o convite do repositório."
+    },
+    {
+      "date": "2026-12-08",
+      "source": "Grupo do time",
+      "summary": "Entregas coletivas do dia 08: modelo de Sprint e ata da Daily em PDF com evidência datada.",
+      "who": "Todos",
+      "action": "Issue #9: confirmar responsáveis e anexar evidências."
+    },
+    {
+      "date": "2026-12-08",
+      "source": "Discord",
+      "summary": "Daily às 09:00 registrada na ata do Dia 02; nome do time SignalX confirmado.",
+      "who": "Todos",
+      "action": "Ata: completar participantes e foto."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Enunciado oficial",
+      "summary": "Requisitos obrigatórios e critérios do Demo Day registrados no escopo.",
+      "who": "Hugo",
+      "action": "PR #16 (rascunho): revisar o escopo."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "MVP completo na main (PR #17): simulador → fila → detector → incidentes → avisos → painel.",
+      "who": "Hugo",
+      "action": "Issues #18–#24: cada um pega a sua."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Grupo do time",
+      "summary": "João terminou as telas do app e da web no Figma e perguntou se o foco é app ou web.",
+      "who": "João",
+      "action": "Proposta: web primeiro (painel Flutter já pronto na main); aplicar o Figma no issue #21."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Grupo do time",
+      "summary": "Mensagens do Hugo não chegam para todos no grupo; papéis antigos citavam SQL Server, mas o banco decidido é PostgreSQL.",
+      "who": "Todos",
+      "action": "Usar issues do GitHub e este hub como canal oficial; banco = PostgreSQL (ADR 0002)."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "Hub do time publicado em /hub/ com tarefas ao vivo, mural de fontes e uso de IA.",
+      "who": "Hugo",
+      "action": "Todos: abrir o hub no início da aula."
+    }
+  ],
+  "ai": {
+    "product": [
+      "Nenhuma IA roda dentro do SignalX. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis (FaultDetector), ajustadas para a rede sintética.",
+      "Resumo por IA, previsão de restabelecimento e mapa são extras opcionais e ainda não foram feitos."
+    ],
+    "development": [
+      "Claude Code (Anthropic) foi usado como par de programação: gerou rascunhos de código e documentação que o Hugo revisou antes do commit.",
+      "Todo commit com ajuda de IA leva a linha Co-Authored-By: Claude. A contagem ao lado é lida ao vivo do GitHub.",
+      "Cada mudança passa por CI (build Java, análise e build Flutter, build Docker) e por revisão humana antes do merge."
+    ],
+    "coordination": [
+      "Mensagens que chegam por grupo, Discord, e-mail ou aula são interpretadas com Claude e viram issues e entradas neste mural; o Hugo confere antes de publicar.",
+      "Guia do time, rascunhos de mensagens, vídeo explicativo (HyperFrames) e o primeiro conceito de logo (Canva) foram feitos com apoio de IA."
+    ],
+    "rules": [
+      "Humano decide e revisa: a IA propõe, o time confirma, o Hugo faz o merge.",
+      "Só dados sintéticos. Nenhuma conversa bruta, dado pessoal, senha ou chave vai para o repositório ou para este hub.",
+      "Usou IA na sua parte? Diga no PR (ferramenta e para quê) para entrar aqui."
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  // GitHub Codespaces: runs the same one-command Docker Compose stack in the cloud, nothing local needed.
+  // Open the repo on GitHub → Code → Codespaces → Create codespace on main. The stack builds and starts by itself.
+  "name": "SignalX (Docker Compose)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  // Flutter web build + two JVMs + RabbitMQ + PostgreSQL need a 4-core machine.
+  "hostRequirements": { "cpus": 4, "memory": "16gb" },
+  // Build once when the codespace is created, start on every resume.
+  "postCreateCommand": "bash .devcontainer/start.sh build",
+  "postStartCommand": "bash .devcontainer/start.sh up",
+  "forwardPorts": [8080, 15672],
+  "portsAttributes": {
+    "8080": { "label": "SignalX panel + API", "onAutoForward": "openBrowser" },
+    "15672": { "label": "RabbitMQ management", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

@@ -28,10 +28,19 @@ Create an account on the sign-in screen (any email, password with 12+ characters
 4. **Métricas** — detection time, faults detected, false alarms, cause accuracy and the share of customer contacts that arrived after the notice.
 
 The simulator also creates massive failures by itself every ~2.5 minutes. Set `SIGNALX_AUTO_MASSIVE=false`
-to keep only isolated outages and drive the demo from the panel. `SIGNALX_SEED` changes the scenario;
-the same seed replays the same scripted events. Copying `.env.example` to `.env` is optional.
+to keep only isolated outages and drive the demo from the panel. Copying `.env.example` to `.env` is optional.
 
-Reset the demo data: `docker compose down -v` (drops the database volume).
+To replay a scenario cleanly, reset the database first (`docker compose down -v`) so metrics from earlier
+runs are cleared, keep the same `SIGNALX_SEED` (default `2026`), and run `docker compose up --build`.
+Manual fault injections from the panel use a separate RNG and do not alter the seeded automatic scenario.
+
+### Run it in the cloud (GitHub Codespaces)
+
+Nothing local needed: on GitHub open **Code → Codespaces → Create codespace on main**. The codespace
+(`.devcontainer/`) builds and starts the same Compose stack by itself (first build takes a few minutes), then
+opens the **Ports** tab: port 8080 is the panel, 15672 the RabbitMQ UI. To show it on another device, right-click
+port 8080 → *Port visibility* → *Public*. A codespace stops after inactivity; reopening it runs
+`docker compose up -d` again with the data kept.
 
 ## Architecture
 
@@ -63,8 +72,10 @@ flowchart LR
 - Probable cause: an active equipment alarm on the node → **equipment failure**; otherwise the majority ONU
   reason: dying gasp → **power outage** (located by area), loss of signal → **fiber cut** (located in the
   OLT/PON/CTO tree).
-- The largest valid node wins, after 3 s without new outages under it, so one failure opens one incident.
-  A smaller incident that later turns out to be part of a larger one is merged into it.
+- A larger candidate takes precedence over smaller candidates of the same cause and waits 3 s after the last
+  unassigned, non-isolated outage before opening. Candidates of different causes proceed independently.
+  Already assigned or isolated outages do not reset the timer. A larger settled candidate can absorb a smaller
+  incident in the same OLT/PON/CTO tree.
 - Offline customers that do not form a candidate for 20 s are **isolated outages**: no incident; their
   contacts become individual tickets.
 - The incident closes when 90% of its customers are back online (and the equipment alarm cleared).
@@ -75,6 +86,7 @@ flowchart LR
   (primary key incident + customer); events and contacts carry unique IDs (idempotent consumption).
 - New affected customers and late contacts join the open incident and are notified without new tickets.
 - Timeline: first signal, detection, notices, customers added, contacts, restoration, normalization notice.
+- Restoration estimate: while an incident is active, the incident detail and the support lookup return `restoration`: the opening time plus the median duration of the last resolved incidents with the same cause (default `SIGNALX_RESTORATION_DEFAULT_SECONDS` until there are 3 samples). Always shown as an estimate; once late it reads "under review".
 - Notices are simulated (`customer_notifications` table, channel "SMS (simulado)"); nothing is sent.
 
 ### Metrics (`DemoMetrics`)
@@ -119,6 +131,7 @@ same image as one process with an in-memory queue, because Render's free plan ha
 
 ## Development
 
-- API only: `docker compose build api`. Flutter: `cd frontend; flutter pub get; flutter analyze`.
+- API only: `docker compose build api`. Backend tests: `docker run --rm -v "${PWD}/backend:/src" -w /src maven:3.9-eclipse-temurin-25 mvn -q test`.
+- Flutter: `cd frontend; flutter pub get; flutter analyze`.
 - A database change is the next numbered Flyway migration; never edit an applied migration.
 - Secrets stay in `.env` (not committed) or the hosting provider. See [docs/deployment.md](docs/deployment.md).

@@ -5,10 +5,16 @@ import 'incidents_view.dart';
 import 'metrics_view.dart';
 import 'simulator_view.dart';
 import 'support_view.dart';
+import 'widgets.dart';
 
 /// Operation panel shell: incidents, support lookup, simulator and Demo Day metrics.
 class OpsShell extends StatefulWidget {
-  const OpsShell({required this.api, required this.email, required this.onSignOut, super.key});
+  const OpsShell({
+    required this.api,
+    required this.email,
+    required this.onSignOut,
+    super.key,
+  });
 
   final ApiClient api;
   final String email;
@@ -22,60 +28,331 @@ class _OpsShellState extends State<OpsShell> {
   int _index = 0;
 
   static const _destinations = [
-    (Icons.warning_amber_rounded, 'Incidentes'),
-    (Icons.support_agent, 'Atendimento'),
-    (Icons.science_outlined, 'Simulador'),
-    (Icons.insights, 'Métricas'),
+    (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Painel de Operação'),
+    (Icons.warning_amber_outlined, Icons.warning_amber_rounded, 'Incidentes'),
+    (Icons.headset_mic_outlined, Icons.headset_mic_rounded, 'Atendimento'),
+    (Icons.science_outlined, Icons.science_rounded, 'Simulador'),
+    (Icons.insights_outlined, Icons.insights, 'Métricas'),
   ];
+
+  List<Widget> get _views => [
+        IncidentsView(api: widget.api),
+        IncidentsView(api: widget.api, initialDetail: true),
+        SupportView(api: widget.api),
+        SimulatorView(api: widget.api),
+        MetricsView(api: widget.api),
+      ];
 
   @override
   Widget build(BuildContext context) {
-    final views = [
-      IncidentsView(api: widget.api),
-      SupportView(api: widget.api),
-      SimulatorView(api: widget.api),
-      MetricsView(api: widget.api),
-    ];
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    final label = _destinations[_index].$3;
     return Scaffold(
       appBar: AppBar(
-        title: const Row(children: [
-          Icon(Icons.graphic_eq, color: Color(0xff18c9f4)),
-          SizedBox(width: 10),
-          Text('SignalX · Painel de operação'),
-        ]),
+        toolbarHeight: 58,
+        titleSpacing: wide ? 24 : 16,
+        title: Row(
+          children: [
+            if (!wide) ...[
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: const Color(0xffe8f1f1),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: const Icon(Icons.graphic_eq, color: accent, size: 19),
+              ),
+              const SizedBox(width: 9),
+            ],
+            Expanded(
+              child: Row(
+                children: [
+                  if (wide) ...[
+                    const Text(
+                      'Operações',
+                      style: TextStyle(color: mutedInk, fontSize: 12),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 10),
+                      child: Icon(
+                        Icons.chevron_right,
+                        size: 16,
+                        color: mutedInk,
+                      ),
+                    ),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (wide) ...[const SizedBox(width: 20), const _TopContext()],
+          ],
+        ),
         actions: [
           if (wide)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Center(child: Text(widget.email, style: const TextStyle(color: Colors.white60))),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Center(
+                child: Text(
+                  widget.email,
+                  style: const TextStyle(color: mutedInk, fontSize: 11),
+                ),
+              ),
             ),
-          IconButton(tooltip: 'Sair', onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
+          IconButton(
+            tooltip: 'Sair',
+            onPressed: widget.onSignOut,
+            icon: const Icon(Icons.logout, size: 19),
+          ),
           const SizedBox(width: 8),
         ],
       ),
-      body: Row(children: [
-        if (wide)
-          NavigationRail(
-            selectedIndex: _index,
-            labelType: NavigationRailLabelType.all,
-            onDestinationSelected: (index) => setState(() => _index = index),
-            destinations: [
-              for (final (icon, label) in _destinations)
-                NavigationRailDestination(icon: Icon(icon), label: Text(label)),
-            ],
+      body: Row(
+        children: [
+          if (wide)
+            _Sidebar(
+              index: _index,
+              onSelect: (index) => setState(() => _index = index),
+            ),
+          Expanded(
+            child: IndexedStack(index: _index, children: _views),
           ),
-        Expanded(child: IndexedStack(index: _index, children: views)),
-      ]),
+        ],
+      ),
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
+              height: 66,
               selectedIndex: _index,
               onDestinationSelected: (index) => setState(() => _index = index),
               destinations: [
-                for (final (icon, label) in _destinations) NavigationDestination(icon: Icon(icon), label: label),
+                for (final destination in _destinations)
+                  NavigationDestination(
+                    icon: Icon(destination.$1, size: 19),
+                    selectedIcon: Icon(destination.$2, size: 19),
+                    label: destination.$3 == 'Painel de Operação'
+                        ? 'Painel'
+                        : destination.$3 == 'Atendimento'
+                            ? 'Suporte'
+                            : destination.$3,
+                  ),
               ],
             ),
     );
   }
+}
+
+class _TopContext extends StatelessWidget {
+  const _TopContext();
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          const SizedBox(
+            width: 1,
+            height: 24,
+            child: ColoredBox(color: panelBorder),
+          ),
+          const SizedBox(width: 18),
+          const Text(
+            'Vale do Itajaí / SC',
+            style: TextStyle(
+                color: ink, fontSize: 11, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(width: 24),
+          Container(width: 1, height: 24, color: panelBorder),
+          const SizedBox(width: 12),
+          const Pill('Ambiente simulado', color: accent),
+          const SizedBox(width: 14),
+        ],
+      );
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({required this.index, required this.onSelect});
+
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  static const _items = [
+    (Icons.grid_view_outlined, 'Painel de Operação'),
+    (Icons.warning_amber_outlined, 'Incidentes'),
+    (Icons.headset_mic_outlined, 'Atendimento'),
+    (Icons.science_outlined, 'Simulador'),
+    (Icons.insights_outlined, 'Métricas'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 205,
+        decoration: const BoxDecoration(
+          color: panelCard,
+          border: Border(right: BorderSide(color: panelBorder)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 17, 14, 20),
+              child: Row(
+                children: [
+                  Container(
+                    width: 31,
+                    height: 31,
+                    decoration: BoxDecoration(
+                      color: const Color(0xffe8f1f1),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child:
+                        const Icon(Icons.graphic_eq, color: accent, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Red Signal Alert',
+                          style: TextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Operação de fibra',
+                          style: TextStyle(color: mutedInk, fontSize: 10),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 0, 12, 9),
+              child: Text(
+                'CENTRAL DE OPERAÇÕES',
+                style: TextStyle(
+                  color: mutedInk,
+                  fontSize: 9,
+                  letterSpacing: 1.05,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            for (var i = 0; i < _items.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                child: _NavItem(
+                  icon: _items[i].$1,
+                  label: _items[i].$2,
+                  selected: index == i,
+                  onTap: () => onSelect(i),
+                ),
+              ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: pageBackground,
+                  border: Border.all(color: panelBorder),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'TURNO ATUAL',
+                      style: TextStyle(
+                        color: mutedInk,
+                        fontSize: 9,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(Icons.circle, color: statusNormal, size: 7),
+                        SizedBox(width: 6),
+                        Text(
+                          'Equipe NOC',
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 5),
+                    Text(
+                      '08:00–16:00 · BRT',
+                      style: TextStyle(color: mutedInk, fontSize: 9),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? const Color(0xffe8f1f1) : Colors.transparent,
+        borderRadius: BorderRadius.circular(5),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(5),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(
+              children: [
+                Icon(icon, color: selected ? accent : mutedInk, size: 17),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: selected ? accent : ink,
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

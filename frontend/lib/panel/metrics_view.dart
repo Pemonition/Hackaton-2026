@@ -126,6 +126,14 @@ class _MetricsViewState extends State<MetricsView> with Polling {
               icon: Icons.forum_outlined,
             ),
             StatTile(
+              label: 'Chamados evitados',
+              value: '${metrics['ticketsAvoided'] ?? '—'}',
+              hint:
+                  '${formatPercent(metrics['ticketsAvoidedShare'] as num?)} dos contatos',
+              color: statusNormal,
+              icon: Icons.savings_outlined,
+            ),
+            StatTile(
               label: 'Chamados individuais',
               value: '${metrics['individualTickets'] ?? '—'}',
               hint: 'quedas isoladas',

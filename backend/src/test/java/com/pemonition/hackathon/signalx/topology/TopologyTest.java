@@ -4,6 +4,7 @@ import com.pemonition.hackathon.signalx.SignalxProperties;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TopologyTest {
     @Test
@@ -19,5 +20,12 @@ class TopologyTest {
         assertEquals(a.nodes(Topology.NodeType.PON), b.nodes(Topology.NodeType.PON));
         assertEquals(a.nodes(Topology.NodeType.OLT), b.nodes(Topology.NodeType.OLT));
         assertEquals(a.nodes(Topology.NodeType.AREA), b.nodes(Topology.NodeType.AREA));
+
+        var area = a.node("AREA-01");
+        assertTrue(area.latitude() < -26.0 && area.latitude() > -28.0);
+        assertTrue(area.longitude() < -48.0 && area.longitude() > -50.0);
+        var cto = a.node("CTO-01-01-01");
+        assertTrue(cto.latitude() < -26.0 && cto.latitude() > -28.0);
+        assertTrue(cto.longitude() < -48.0 && cto.longitude() > -50.0);
     }
 }

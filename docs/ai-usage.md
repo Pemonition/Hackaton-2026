@@ -10,6 +10,7 @@ confirm or correct them before Demo Day.
   grouping are deterministic rules in `FaultDetector` (thresholds, time windows, majority reason), tuned
   for the synthetic network and explainable line by line.
 - A restoration estimate exists and uses no AI: the median duration of recently resolved incidents with the same cause (#46). An AI incident summary and a map were optional extras and were not built.
+- The "triage agent" that groups support tickets by root cause is also a set of deterministic rules (`TriageService`, `TriageJudge`), not an AI model.
 
 ## In development
 

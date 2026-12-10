@@ -5,9 +5,10 @@ import 'incidents_view.dart';
 import 'metrics_view.dart';
 import 'simulator_view.dart';
 import 'support_view.dart';
+import 'triage_view.dart';
 import 'widgets.dart';
 
-/// Operation panel shell: incidents, support lookup, simulator and Demo Day metrics.
+/// Operation panel shell: incidents, root-cause triage, support lookup, simulator and Demo Day metrics.
 class OpsShell extends StatefulWidget {
   const OpsShell({
     required this.api,
@@ -30,6 +31,7 @@ class _OpsShellState extends State<OpsShell> {
   static const _destinations = [
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Painel de Operação'),
     (Icons.warning_amber_outlined, Icons.warning_amber_rounded, 'Incidentes'),
+    (Icons.hub_outlined, Icons.hub, 'Triagem'),
     (Icons.headset_mic_outlined, Icons.headset_mic_rounded, 'Atendimento'),
     (Icons.science_outlined, Icons.science_rounded, 'Simulador'),
     (Icons.insights_outlined, Icons.insights, 'Métricas'),
@@ -38,6 +40,7 @@ class _OpsShellState extends State<OpsShell> {
   List<Widget> get _views => [
         IncidentsView(api: widget.api),
         IncidentsView(api: widget.api, initialDetail: true),
+        TriageView(api: widget.api),
         SupportView(api: widget.api),
         SimulatorView(api: widget.api),
         MetricsView(api: widget.api),
@@ -189,6 +192,7 @@ class _Sidebar extends StatelessWidget {
   static const _items = [
     (Icons.grid_view_outlined, 'Painel de Operação'),
     (Icons.warning_amber_outlined, 'Incidentes'),
+    (Icons.hub_outlined, 'Triagem'),
     (Icons.headset_mic_outlined, 'Atendimento'),
     (Icons.science_outlined, 'Simulador'),
     (Icons.insights_outlined, 'Métricas'),

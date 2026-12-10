@@ -95,6 +95,22 @@ flowchart LR
 - Restoration estimate: while an incident is active, the incident detail and the support lookup return `restoration`: the opening time plus the median duration of the last resolved incidents with the same cause (default `SIGNALX_RESTORATION_DEFAULT_SECONDS` until there are 3 samples). Always shown as an estimate; once late it reads "under review".
 - Notices are simulated (`customer_notifications` table, channel "SMS (simulado)"); nothing is sent.
 
+### Triage by root cause (`TriageService`, panel tab "Triagem")
+
+- A triage agent (deterministic rules, no AI) files every support ticket (`customer_contacts`) under the
+  root cause the detector found: one group per non-merged incident, including tickets of incidents merged
+  into it. Tickets without a group stay in two queues: "Em triagem" (waiting for correlation) and
+  "Chamados individuais" (isolated outages, handled one by one).
+- A ticket's status follows its group: open while the incident is active, closed when it resolves. One
+  action on the group therefore closes all of its tickets; the incident timeline records how many.
+- "Resolver causa raiz" (`POST /api/triage/groups/{incidentId}/resolve`) stands for the field repair: in
+  the simulated network it ends the matching fault in the simulator, service returns, the detector
+  resolves the incident and every ticket in the group closes with it.
+- Triage quality is checked against the simulator's ground truth (`TriageJudge`): a grouped ticket is
+  correct when an injected fault covered that customer and matches the group's root; an ungrouped one is
+  correct when no fault covered the customer. The board shows the share of correct decisions, tickets
+  grouped wrongly and tickets that should have been grouped. No schema change: statuses are derived.
+
 ### Metrics (`DemoMetrics`)
 
 The simulator publishes the ground truth of each injected failure on a separate queue that only the

@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import 'customer_view.dart';
 import 'incidents_view.dart';
 import 'map_view.dart';
 import 'metrics_view.dart';
 import 'simulator_view.dart';
 import 'support_view.dart';
+import 'triage_view.dart';
 import 'widgets.dart';
 
-/// Operation panel shell: incidents, support lookup, simulator and Demo Day metrics.
+/// Operation panel shell: incidents, root-cause triage, support lookup, simulator and Demo Day metrics.
 class OpsShell extends StatefulWidget {
   const OpsShell({
     required this.api,
@@ -34,6 +36,8 @@ class _OpsShellState extends State<OpsShell> {
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Painel de Operação'),
     (Icons.warning_amber_outlined, Icons.warning_amber_rounded, 'Incidentes'),
     (Icons.map_outlined, Icons.map_rounded, 'Mapa em Tempo Real'),
+    (Icons.hub_outlined, Icons.hub, 'Triagem'),
+    (Icons.smartphone_outlined, Icons.smartphone, 'Visão do cliente'),
     (Icons.headset_mic_outlined, Icons.headset_mic_rounded, 'Atendimento'),
     (Icons.science_outlined, Icons.science_rounded, 'Simulador'),
     (Icons.insights_outlined, Icons.insights, 'Métricas'),
@@ -50,6 +54,8 @@ class _OpsShellState extends State<OpsShell> {
           tvMode: _tvMode,
           onTvModeChanged: (value) => setState(() => _tvMode = value),
         ),
+        TriageView(api: widget.api),
+        CustomerView(api: widget.api),
         SupportView(api: widget.api),
         SimulatorView(api: widget.api),
         MetricsView(api: widget.api),
@@ -214,6 +220,8 @@ class _Sidebar extends StatelessWidget {
     (Icons.grid_view_outlined, 'Painel de Operação'),
     (Icons.warning_amber_outlined, 'Incidentes'),
     (Icons.map_outlined, 'Mapa em Tempo Real'),
+    (Icons.hub_outlined, 'Triagem'),
+    (Icons.smartphone_outlined, 'Visão do cliente'),
     (Icons.headset_mic_outlined, 'Atendimento'),
     (Icons.science_outlined, 'Simulador'),
     (Icons.insights_outlined, 'Métricas'),

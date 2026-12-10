@@ -216,7 +216,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
           builder: (context, constraints) {
             final narrow = constraints.maxWidth < 920;
             final table = _IncidentTable(
-              incidents: _incidents,
+              incidents: active,
               onSelect: _select,
               compact: constraints.maxWidth < 650,
             );
@@ -827,13 +827,9 @@ class _NetworkMap extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             if (incidents.isEmpty)
-              const SizedBox(
-                height: 54,
-                child: EmptyState(
-                  title: 'Sem segmentos afetados',
-                  detail:
-                      'Todos os nós monitorados estão operando normalmente.',
-                ),
+              const EmptyState(
+                title: 'Sem segmentos afetados',
+                detail: 'Todos os nós monitorados estão operando normalmente.',
               )
             else
               Wrap(

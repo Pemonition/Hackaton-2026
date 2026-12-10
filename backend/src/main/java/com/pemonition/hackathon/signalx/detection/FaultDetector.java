@@ -230,13 +230,12 @@ public class FaultDetector {
         Instant last = null;
         for (var customerId : node.customerIds()) {
             var state = offline.get(customerId);
-            if (state == null) continue;
+            if (state == null || state.isolated) continue;
             offlineIds.add(customerId);
             reasons.merge(state.reason, 1, Integer::sum);
             if (state.incidentId == null) unassigned.put(customerId, state.reason);
             if (first == null || state.since.isBefore(first)) first = state.since;
-            if (state.incidentId == null && !state.isolated
-                    && (last == null || state.since.isAfter(last))) {
+            if (state.incidentId == null && (last == null || state.since.isAfter(last))) {
                 last = state.since;
             }
         }

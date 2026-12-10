@@ -314,7 +314,7 @@ class _ResultLayout extends StatelessWidget {
               SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'Previsão de atualização não é prazo de restabelecimento. A equipe informará quando houver nova atualização.',
+                  'A previsão de normalização é uma estimativa baseada em incidentes anteriores, não um prazo garantido. A equipe informará quando houver nova atualização.',
                   style: TextStyle(color: mutedInk, fontSize: 10),
                 ),
               ),
@@ -586,6 +586,9 @@ class _RelayMessage extends StatelessWidget {
     final notices = result['recentNotices'] as List<dynamic>;
     final message = result['messageToRelay'] as String;
     final incident = result['activeIncident'] as Map<String, dynamic>?;
+    final restoration = incident == null
+        ? null
+        : result['restoration'] as Map<String, dynamic>?;
     return PanelCard(
       padding: const EdgeInsets.all(13),
       child: Column(
@@ -597,7 +600,9 @@ class _RelayMessage extends StatelessWidget {
             trailing: const Icon(Icons.mail_outline, color: accent, size: 17),
           ),
           const SizedBox(height: 10),
-          if (incident != null)
+          if (restoration != null)
+            RestorationEstimate(restoration)
+          else if (incident != null)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),

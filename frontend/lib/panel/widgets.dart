@@ -297,3 +297,95 @@ String formatCount(int value) {
   }
   return out.toString();
 }
+
+/// Short pt-BR text for the `restoration` estimate of an active incident, or
+/// null when the API sent none. Past or overdue estimates read "em revisão"
+/// instead of showing a time that is already late.
+String? restorationText(Map<String, dynamic>? restoration) {
+  if (restoration == null) return null;
+  if (restorationOverdue(restoration)) return 'Previsão: em revisão';
+  final expectedAt = DateTime.tryParse('${restoration['expectedAt']}');
+  if (expectedAt == null) return null;
+  final time = expectedAt.toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return 'Previsão: ~${two(time.hour)}:${two(time.minute)} (estimativa)';
+}
+
+bool restorationOverdue(Map<String, dynamic> restoration) {
+  if (restoration['overdue'] == true) return true;
+  final expectedAt = DateTime.tryParse('${restoration['expectedAt']}');
+  return expectedAt != null && !expectedAt.isAfter(DateTime.now());
+}
+
+String restorationBasis(Map<String, dynamic> restoration) {
+  if (restorationOverdue(restoration)) {
+    return 'O reparo está levando mais que o normal.';
+  }
+  final samples = (restoration['samples'] as num?)?.toInt() ?? 0;
+  return restoration['basis'] == 'HISTORY' && samples > 0
+      ? 'Mediana de $samples incidentes com a mesma causa.'
+      : 'Estimativa padrão, sem histórico suficiente.';
+}
+
+/// Restoration estimate strip shown on the incident detail and in support.
+class RestorationEstimate extends StatelessWidget {
+  const RestorationEstimate(this.restoration, {super.key});
+
+  final Map<String, dynamic> restoration;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = restorationText(restoration);
+    if (text == null) return const SizedBox.shrink();
+    final overdue = restorationOverdue(restoration);
+    final color = overdue ? statusAttention : accent;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            overdue ? Icons.update : Icons.schedule,
+            color: color,
+            size: 16,
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PREVISÃO DE NORMALIZAÇÃO',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 8,
+                    letterSpacing: 0.6,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  text,
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  restorationBasis(restoration),
+                  style: const TextStyle(color: mutedInk, fontSize: 9),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

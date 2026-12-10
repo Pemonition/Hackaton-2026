@@ -50,7 +50,8 @@ public class SimulationController {
         this.properties = properties;
     }
 
-    public record NodeView(String id, String type, String name, String parentId, String areaId, int customers) {}
+    public record NodeView(String id, String type, String name, String parentId, String areaId, int customers,
+                           double latitude, double longitude) {}
 
     public record TopologyView(long seed, int customers, Map<String, List<NodeView>> nodes, Map<String, List<String>> validLocations) {}
 
@@ -64,7 +65,8 @@ public class SimulationController {
         var nodes = new java.util.LinkedHashMap<String, List<NodeView>>();
         for (var type : NodeType.values()) {
             nodes.put(type.name(), topology.nodes(type).stream()
-                    .map(n -> new NodeView(n.id(), n.type().name(), n.name(), n.parentId(), n.areaId(), n.customerIds().size()))
+                    .map(n -> new NodeView(n.id(), n.type().name(), n.name(), n.parentId(), n.areaId(),
+                            n.customerIds().size(), n.latitude(), n.longitude()))
                     .toList());
         }
         var valid = new java.util.LinkedHashMap<String, List<String>>();

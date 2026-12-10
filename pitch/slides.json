@@ -1,0 +1,158 @@
+{
+  "title": "SignalX · Red Signal Alert",
+  "footer": "SignalX (EQ7) · Hackathon 2026 · Desafio #8 Unifique",
+  "slides": [
+    {
+      "type": "title",
+      "kicker": "SignalX (EQ7) · Desafio #8 — Unifique",
+      "title": "Red Signal Alert",
+      "subtitle": "Detecção em tempo real de falhas massivas na rede de fibra, um único incidente por falha e aviso proativo ao cliente.",
+      "notes": "Abrir com a dor: quando uma fibra rompe, centenas de clientes ligam ao mesmo tempo. Nós transformamos esse caos em um incidente só."
+    },
+    {
+      "type": "cards",
+      "kicker": "01 · Quem somos",
+      "title": "Equipe SignalX",
+      "cards": [
+        ["Hugo", "Arquitetura, integração, fila, métricas e revisão técnica"],
+        ["Vitor", "Detector e regras de negócio"],
+        ["Alex", "Simulador, API e pitch"],
+        ["Davi", "Incidentes e validação"],
+        ["João", "Painel Flutter e telas"],
+        ["Bernardo", "Banco de dados, docs e deploy"]
+      ],
+      "notes": "Papéis da issue #8. Confirmar com o grupo antes da apresentação final."
+    },
+    {
+      "type": "cards",
+      "kicker": "02 · O problema",
+      "title": "O desafio operacional",
+      "cards": [
+        ["Tempestade de chamados", "Ligações duplicadas sobre a mesma falha lotam as filas do atendimento."],
+        ["Visitas desperdiçadas", "Equipes de campo enviadas várias vezes para a mesma causa."],
+        ["Diagnóstico lento", "Correlacionar alarmes à mão atrasa a descoberta da causa raiz."]
+      ],
+      "notes": "Uma falha física gera dezenas de sintomas isolados. Hoje cada sintoma vira um ticket."
+    },
+    {
+      "type": "split",
+      "kicker": "03 · Antes e depois",
+      "title": "Reativo × correlacionado",
+      "left": {
+        "label": "Fluxo reativo atual",
+        "items": [
+          "Alertas fragmentados escondem a falha compartilhada",
+          "Operador cruza alarmes manualmente",
+          "Cliente liga antes de receber qualquer aviso"
+        ]
+      },
+      "right": {
+        "label": "Com o Red Signal Alert",
+        "items": [
+          "Quedas relacionadas viram um único incidente",
+          "Topologia aponta fibra, energia ou equipamento",
+          "Clientes afetados recebem aviso automático"
+        ]
+      },
+      "notes": "Contraste direto: o mesmo evento, dois fluxos."
+    },
+    {
+      "type": "stat",
+      "kicker": "04 · Proposta de valor",
+      "value": "1 incidente",
+      "label": "por falha massiva — zero tickets duplicados",
+      "caption": "Correlaciona quedas, mapeia clientes afetados e automatiza os avisos.",
+      "notes": "Esta é a frase que a banca deve lembrar."
+    },
+    {
+      "type": "steps",
+      "kicker": "05 · Como funciona",
+      "title": "Pipeline de eventos ponta a ponta",
+      "steps": [
+        ["Simular", "Rede sintética reproduzível por semente, com falhas e contatos atrasados."],
+        ["Enfileirar", "Eventos e telemetria trafegam pelo RabbitMQ entre os containers."],
+        ["Correlacionar", "Detector Java separa quedas isoladas de falhas massivas e indica a causa."],
+        ["Notificar", "Incidente único, avisos simulados e painel ao vivo para o atendimento."]
+      ],
+      "notes": "O detector não lê o gabarito: o canal de verdade do simulador vai só para o módulo de métricas."
+    },
+    {
+      "type": "cards",
+      "kicker": "06 · Arquitetura",
+      "title": "Arquitetura da solução",
+      "cards": [
+        ["Painel Flutter web", "Incidentes, atendimento, simulador e métricas, atualizados a cada poucos segundos."],
+        ["Java 25 · Spring Boot", "Simulador, detector, incidentes e API REST na mesma imagem, com papéis diferentes."],
+        ["PostgreSQL + Flyway", "Topologia, eventos, incidentes e clientes, com índices únicos contra duplicação."],
+        ["RabbitMQ · Docker Compose", "Fila entre os módulos e a stack inteira com um único comando."]
+      ],
+      "notes": "docker compose up --build sobe tudo. No Render roda a mesma imagem em um processo, com fila em memória."
+    },
+    {
+      "type": "split",
+      "kicker": "07 · Simulador",
+      "title": "Rede sintética reproduzível",
+      "left": {
+        "label": "Semente fixa (SIGNALX_SEED)",
+        "items": [
+          "Mesma semente, mesma rede e mesmo roteiro de eventos",
+          "3 OLTs → 8 PONs → 8 CTOs → 16 clientes = 3.072 clientes",
+          "12 áreas fictícias, cada uma com sua alimentação de energia"
+        ]
+      },
+      "right": {
+        "label": "Falhas realistas",
+        "items": [
+          "Rompimento de fibra, falta de energia e falha de equipamento",
+          "Contatos de clientes chegando depois do aviso",
+          "A banca escolhe o tipo e o local da falha ao vivo"
+        ]
+      },
+      "notes": "Só dados sintéticos: nenhum dado real de assinante."
+    },
+    {
+      "type": "bullets",
+      "kicker": "08 · Inteligência de correlação",
+      "title": "Detecção e ciclo de vida do incidente",
+      "items": [
+        ["Falha massiva", "≥ 4 clientes offline e ≥ 50% do nó (OLT/PON/CTO) ou ≥ 40% de uma área."],
+        ["Causa provável", "Alarme de equipamento → equipamento; dying gasp → energia; perda de sinal → fibra."],
+        ["Sem duplicação", "Um incidente ativo por local; reclamações tardias entram no incidente aberto."],
+        ["Encerramento automático", "Fecha quando 90% dos clientes voltam e envia o aviso de normalização."]
+      ],
+      "notes": "Regras determinísticas e explicáveis, sem IA no produto."
+    },
+    {
+      "type": "steps",
+      "kicker": "09 · Demo ao vivo",
+      "title": "O que a banca vai ver",
+      "steps": [
+        ["Simulador", "A banca injeta uma falha: tipo e local."],
+        ["Incidentes", "Um incidente com causa, área, clientes e linha do tempo."],
+        ["Atendimento", "Código do cliente → está no incidente? o que dizer a ele."],
+        ["Métricas", "Tempo de detecção, falsos alarmes e acerto da causa."]
+      ],
+      "notes": "Antes: docker compose down -v para métricas limpas. Ter o vídeo de backup aberto."
+    },
+    {
+      "type": "stats",
+      "kicker": "10 · Resultados",
+      "title": "Impacto operacional",
+      "stats": [
+        ["3.072", "clientes sintéticos"],
+        ["~8,5 s", "detecção (meta < 10 s)"],
+        ["0", "falsos alarmes nos testes"],
+        ["100%", "acerto da causa"]
+      ],
+      "caption": "Medido na main em 09/12 (PR #17), com dados sintéticos.",
+      "notes": "Atualizar com a medição final depois da correção de falhas sobrepostas (#18)."
+    },
+    {
+      "type": "title",
+      "kicker": "SignalX (EQ7) · Obrigado",
+      "title": "Red Signal Alert",
+      "subtitle": "Correlação mais rápida. Menos tickets duplicados. Comunicação proativa com o cliente.",
+      "notes": "Abrir para perguntas."
+    }
+  ]
+}

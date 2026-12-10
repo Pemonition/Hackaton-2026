@@ -138,24 +138,63 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   String? _token;
   Map<String, dynamic>? _user;
+  bool _restoring = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  /// Reuses the token saved before a reload; an expired or rejected token sends the user to sign-in.
+  Future<void> _restoreSession() async {
+    try {
+      final token = await SessionStore.readToken();
+      if (token != null) {
+        final user = await fetchProfile(token);
+        if (user != null) {
+          if (mounted) {
+            setState(() {
+              _token = token;
+              _user = user;
+            });
+          }
+          return;
+        }
+        await SessionStore.clear();
+      }
+    } on Exception {
+      // Storage or network unavailable: fall back to the sign-in page.
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
 
   void _signedIn(String token, Map<String, dynamic> user) {
+    SessionStore.saveToken(token);
     setState(() {
       _token = token;
       _user = user;
     });
   }
 
-  void _signedOut() => setState(() {
-        _token = null;
-        _user = null;
-      });
+  void _signedOut() {
+    SessionStore.clear();
+    if (!mounted || _token == null) return;
+    setState(() {
+      _token = null;
+      _user = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_restoring) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     if (_token != null && _user != null) {
       return OpsShell(
-        api: ApiClient(_token!),
+        api: ApiClient(_token!, onUnauthorized: _signedOut),
         email: _user!['email'] as String? ?? '',
         onSignOut: _signedOut,
       );
@@ -220,17 +259,9 @@ class _SignInPageState extends State<SignInPage> {
         throw Exception(_messageFrom(response));
       }
       final token = jsonDecode(response.body)['accessToken'] as String;
-      final profile = await http.get(
-        Uri.parse('$apiBaseUrl/api/me'),
-        headers: {'Authorization': 'Bearer $token'},
-      );
-      if (profile.statusCode != 200) throw Exception('Não foi possível carregar o perfil.');
-      if (mounted) {
-        widget.onSignedIn(
-          token,
-          jsonDecode(profile.body) as Map<String, dynamic>,
-        );
-      }
+      final profile = await fetchProfile(token);
+      if (profile == null) throw Exception('Não foi possível carregar o perfil.');
+      if (mounted) widget.onSignedIn(token, profile);
     } on Exception catch (exception) {
       if (mounted) {
         setState(

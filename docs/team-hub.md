@@ -21,3 +21,11 @@ Content lives in `hub/hub.json`; edit it on a branch and open a PR. Merging to `
 For the mural: paste the incoming message into Claude Code, ask it to summarize the decision/request and
 the action, create or update the matching GitHub issue, and append an `updates` entry. A person reviews
 the PR. Never commit raw chat text, names outside the team, phone numbers, emails or credentials.
+
+## Videos
+
+`hub/videos/*.mp4` are short silent explainers (tour, way of work, one per person) rendered with HyperFrames
+from the hub data. The tour opens as a popup on the first visit; "Não mostrar de novo" stores
+`signalxHubTour=off` in the browser's localStorage, and "▶ Tour do hub" reopens it. The video sources live
+outside this repo in `Dev/SignalX-Team-Video/hub-videos` (`node gen.mjs <path-to-hub.json>` regenerates the
+compositions; re-render after changing a person's work order).

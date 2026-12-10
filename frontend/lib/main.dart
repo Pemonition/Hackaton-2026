@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -170,16 +171,17 @@ class _AuthGateState extends State<AuthGate> {
     }
   }
 
-  void _signedIn(String token, Map<String, dynamic> user) {
-    SessionStore.saveToken(token);
+  Future<void> _signedIn(String token, Map<String, dynamic> user) async {
+    await SessionStore.saveToken(token);
+    if (!mounted) return;
     setState(() {
       _token = token;
       _user = user;
     });
   }
 
-  void _signedOut() {
-    SessionStore.clear();
+  Future<void> _signedOut() async {
+    await SessionStore.clear();
     if (!mounted || _token == null) return;
     setState(() {
       _token = null;
@@ -206,13 +208,15 @@ class _AuthGateState extends State<AuthGate> {
 class SignInPage extends StatefulWidget {
   const SignInPage({required this.onSignedIn, super.key});
 
-  final void Function(String token, Map<String, dynamic> user) onSignedIn;
+  final Future<void> Function(String token, Map<String, dynamic> user)
+      onSignedIn;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
 }
 
 class _SignInPageState extends State<SignInPage> {
+  static const _authRequestTimeout = Duration(seconds: 90);
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -244,7 +248,12 @@ class _SignInPageState extends State<SignInPage> {
           Uri.parse('$apiBaseUrl/auth/register'),
           headers: {'Content-Type': 'application/json'},
           body: credentials,
-        );
+        ).timeout(_authRequestTimeout);
+        if (registration.statusCode == 409) {
+          throw Exception(
+            'Este e-mail já tem acesso. Volte para “Entrar” e faça login.',
+          );
+        }
         if (registration.statusCode != 201) {
           throw Exception(_messageFrom(registration));
         }
@@ -254,14 +263,25 @@ class _SignInPageState extends State<SignInPage> {
         Uri.parse('$apiBaseUrl/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: credentials,
-      );
+      ).timeout(_authRequestTimeout);
       if (response.statusCode != 200) {
         throw Exception(_messageFrom(response));
       }
       final token = jsonDecode(response.body)['accessToken'] as String;
-      final profile = await fetchProfile(token);
-      if (profile == null) throw Exception('Não foi possível carregar o perfil.');
-      if (mounted) widget.onSignedIn(token, profile);
+      final profile = await fetchProfile(token).timeout(_authRequestTimeout);
+      if (profile == null) {
+        throw Exception('Não foi possível carregar o perfil.');
+      }
+      if (mounted) {
+        await widget.onSignedIn(token, profile);
+      }
+    } on TimeoutException {
+      if (mounted) {
+        setState(
+          () => _error =
+              'A API demorou mais de 90 segundos para responder. Tente novamente; a primeira chamada pode levar cerca de 1 minuto.',
+        );
+      }
     } on Exception catch (exception) {
       if (mounted) {
         setState(
@@ -368,6 +388,14 @@ class _SignInPageState extends State<SignInPage> {
                             ),
                           ),
                         ),
+                        if (_busy) ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Conectando à API. Na primeira chamada, o serviço pode levar cerca de 1 minuto para iniciar.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: mutedInk, fontSize: 12),
+                          ),
+                        ],
                         TextButton(
                           onPressed: _busy
                               ? null

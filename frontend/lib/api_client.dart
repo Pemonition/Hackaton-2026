@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -18,7 +19,7 @@ class ApiClient {
   final String token;
 
   /// Called when the API answers 401 (expired or revoked token) so the panel can return to sign-in.
-  final void Function()? onUnauthorized;
+  final FutureOr<void> Function()? onUnauthorized;
 
   Map<String, String> get _headers => {
         'Authorization': 'Bearer $token',
@@ -42,12 +43,12 @@ class ApiClient {
     return _decode(response);
   }
 
-  dynamic _decode(http.Response response) {
+  Future<dynamic> _decode(http.Response response) async {
     final text = utf8.decode(response.bodyBytes);
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return text.isEmpty ? null : jsonDecode(text);
     }
-    if (response.statusCode == 401) onUnauthorized?.call();
+    if (response.statusCode == 401) await onUnauthorized?.call();
     var message = 'Erro ${response.statusCode}';
     try {
       final body = jsonDecode(text) as Map<String, dynamic>;

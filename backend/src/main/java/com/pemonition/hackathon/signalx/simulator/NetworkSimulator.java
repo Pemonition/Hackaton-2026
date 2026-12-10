@@ -74,7 +74,9 @@ public class NetworkSimulator {
         this.settings = properties.simulator();
         this.random = new Random(properties.seed());
         this.manualRandom = new Random(properties.seed() ^ 0x9E3779B97F4A7C15L);
-        this.runId = "s" + Long.toUnsignedString(properties.seed(), 36);
+        // The seed fixes the scenario, but ids must stay unique across restarts: the database outlives the
+        // process (Render free plan sleeps and redeploys), and fault/contact ids are primary/unique keys.
+        this.runId = "s" + Long.toUnsignedString(properties.seed(), 36) + "-" + Long.toString(System.currentTimeMillis(), 36);
         this.customerIds = List.copyOf(topology.customers().keySet());
     }
 

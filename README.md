@@ -33,6 +33,14 @@ the same seed replays the same scripted events. Copying `.env.example` to `.env`
 
 Reset the demo data: `docker compose down -v` (drops the database volume).
 
+### Run it in the cloud (GitHub Codespaces)
+
+Nothing local needed: on GitHub open **Code → Codespaces → Create codespace on main**. The codespace
+(`.devcontainer/`) builds and starts the same Compose stack by itself (first build takes a few minutes), then
+opens the **Ports** tab: port 8080 is the panel, 15672 the RabbitMQ UI. To show it on another device, right-click
+port 8080 → *Port visibility* → *Public*. A codespace stops after inactivity; reopening it runs
+`docker compose up -d` again with the data kept.
+
 ## Architecture
 
 ```mermaid

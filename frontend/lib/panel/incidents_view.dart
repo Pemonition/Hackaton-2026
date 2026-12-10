@@ -247,6 +247,9 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
     final timeline = detail['timeline'] as List<dynamic>;
     final customers = detail['customers'] as List<dynamic>;
     final cause = incident['cause'] as String?;
+    final restoration = incident['status'] == 'ACTIVE'
+        ? detail['restoration'] as Map<String, dynamic>?
+        : null;
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 720;
     return ListView(
@@ -357,6 +360,10 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
                 'Nó raiz: ${incident['rootNodeName']} (${incident['rootNodeId']}) · ${incident['rootNodeType']}',
                 style: const TextStyle(color: mutedInk, fontSize: 11),
               ),
+              if (restoration != null) ...[
+                const SizedBox(height: 10),
+                RestorationEstimate(restoration),
+              ],
             ],
           ),
         ),

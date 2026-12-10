@@ -18,9 +18,15 @@ docker compose up --build
 |---|---|
 | Operation panel (Flutter web) + API | http://localhost:8080 |
 | RabbitMQ management (queue traffic) | http://localhost:15672 (user/password from `.env.example`) |
-| PostgreSQL | localhost:5432 |
+| PostgreSQL | localhost:5432 (bound to this machine only) |
 
-Create an account on the sign-in screen (any email, password with 12+ characters), then use the panel:
+The panel calls the origin that serves it, so it also opens from another device on the same network at
+`http://<this-machine-ip>:8080`. If a port is already taken, change `SIGNALX_PORT`, `DB_PORT`, `RABBITMQ_PORT`
+or `RABBITMQ_UI_PORT` in `.env`.
+
+Create an account on the sign-in screen (any email, password with 12+ characters), or set
+`SIGNALX_DEMO_EMAIL` and `SIGNALX_DEMO_PASSWORD` in your local `.env` to have a shared demo account created at
+startup (the password never goes into the repository). Then use the panel:
 
 1. **Incidentes** — active incidents, probable cause, affected area, impacted customers, timeline.
 2. **Atendimento** — type a customer code (e.g. `42` or `CLI-00042`): is the customer in an active incident, and what to tell them.

@@ -14,3 +14,8 @@
 *.suo
 TestResults/
 coverage/
+
+# Local scratch and agent folders
+output/
+tmp/
+.claude/

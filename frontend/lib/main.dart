@@ -224,7 +224,7 @@ class _SignInPageState extends State<SignInPage> {
         Uri.parse('$apiBaseUrl/api/me'),
         headers: {'Authorization': 'Bearer $token'},
       );
-      if (profile.statusCode != 200) throw Exception('Could not load profile.');
+      if (profile.statusCode != 200) throw Exception('Não foi possível carregar o perfil.');
       if (mounted) {
         widget.onSignedIn(
           token,
@@ -247,10 +247,10 @@ class _SignInPageState extends State<SignInPage> {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       return (body['detail'] ??
               body['message'] ??
-              'Request failed (${response.statusCode}).')
+              'Falha na requisição (${response.statusCode}).')
           .toString();
     } on FormatException {
-      return 'Request failed (${response.statusCode}).';
+      return 'Falha na requisição (${response.statusCode}).';
     }
   }
 

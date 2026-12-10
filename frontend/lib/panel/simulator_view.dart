@@ -165,8 +165,9 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
                   icon: Icons.tag,
                 ),
                 StatTile(
-                  label: 'Falhas registradas',
+                  label: 'Falhas recentes',
                   value: '${_faults.length}',
+                  hint: 'até 25 registros da API',
                   icon: Icons.bolt_outlined,
                 ),
               ];

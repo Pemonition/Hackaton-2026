@@ -19,7 +19,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build Java API
-        run: mvn -B -f backend/pom.xml -DskipTests package
+        run: mvn -B -f backend/pom.xml verify
 
   flutter-analysis:
     runs-on: ubuntu-latest

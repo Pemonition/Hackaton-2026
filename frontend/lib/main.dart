@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api_client.dart';
 import 'panel/ops_shell.dart';
+import 'panel/widgets.dart';
 
 void main() => runApp(const SignalXApp());
 
@@ -13,23 +14,114 @@ class SignalXApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'SignalX',
+        title: 'Red Signal Alert',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xff5b4bff),
-            brightness: Brightness.dark,
-            surface: const Color(0xff111923),
+            seedColor: accent,
+            brightness: Brightness.light,
+            surface: panelCard,
           ),
-          scaffoldBackgroundColor: const Color(0xff0b1118),
+          scaffoldBackgroundColor: pageBackground,
           useMaterial3: true,
+          fontFamily: 'Inter',
+          textTheme: const TextTheme(
+            headlineSmall: TextStyle(
+              color: ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+            ),
+            titleLarge: TextStyle(
+              color: ink,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+            titleMedium: TextStyle(
+              color: ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+            bodyLarge: TextStyle(color: ink, fontSize: 14),
+            bodyMedium: TextStyle(color: ink, fontSize: 13),
+            bodySmall: TextStyle(color: mutedInk, fontSize: 11),
+          ),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: panelCard,
+            foregroundColor: ink,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            surfaceTintColor: Colors.transparent,
+          ),
+          cardTheme: CardThemeData(
+            color: panelCard,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+              side: const BorderSide(color: panelBorder),
+            ),
+          ),
+          dividerTheme: const DividerThemeData(
+            color: panelBorder,
+            thickness: 1,
+            space: 1,
+          ),
+          navigationRailTheme: const NavigationRailThemeData(
+            backgroundColor: panelCard,
+            selectedIconTheme: IconThemeData(color: accent),
+            selectedLabelTextStyle: TextStyle(
+              color: accent,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedIconTheme: IconThemeData(color: mutedInk),
+            unselectedLabelTextStyle: TextStyle(color: mutedInk),
+            indicatorColor: Color(0xffe8f1f1),
+          ),
+          navigationBarTheme: const NavigationBarThemeData(
+            backgroundColor: panelCard,
+            indicatorColor: Color(0xffe8f1f1),
+            labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11)),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              textStyle:
+                  const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: ink,
+              side: const BorderSide(color: panelBorder),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5)),
+            ),
+          ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: const Color(0xff17212d),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
             ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(5),
+              borderSide: const BorderSide(color: panelBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(5),
+              borderSide: const BorderSide(color: panelBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(5),
+              borderSide: const BorderSide(color: accent, width: 1.4),
+            ),
+            labelStyle: const TextStyle(color: mutedInk, fontSize: 12),
           ),
         ),
         home: const AuthGate(),
@@ -134,10 +226,17 @@ class _SignInPageState extends State<SignInPage> {
       );
       if (profile.statusCode != 200) throw Exception('Could not load profile.');
       if (mounted) {
-        widget.onSignedIn(token, jsonDecode(profile.body) as Map<String, dynamic>);
+        widget.onSignedIn(
+          token,
+          jsonDecode(profile.body) as Map<String, dynamic>,
+        );
       }
     } on Exception catch (exception) {
-      if (mounted) setState(() => _error = exception.toString().replaceFirst('Exception: ', ''));
+      if (mounted) {
+        setState(
+          () => _error = exception.toString().replaceFirst('Exception: ', ''),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -146,7 +245,10 @@ class _SignInPageState extends State<SignInPage> {
   String _messageFrom(http.Response response) {
     try {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
-      return (body['detail'] ?? body['message'] ?? 'Request failed (${response.statusCode}).').toString();
+      return (body['detail'] ??
+              body['message'] ??
+              'Request failed (${response.statusCode}).')
+          .toString();
     } on FormatException {
       return 'Request failed (${response.statusCode}).';
     }
@@ -160,7 +262,6 @@ class _SignInPageState extends State<SignInPage> {
             child: Padding(
               padding: const EdgeInsets.all(28),
               child: Card(
-                color: const Color(0xff111923),
                 child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: Form(
@@ -169,52 +270,83 @@ class _SignInPageState extends State<SignInPage> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Icon(Icons.graphic_eq, color: Color(0xff18c9f4), size: 54),
+                        const Icon(Icons.graphic_eq, color: accent, size: 42),
                         const SizedBox(height: 8),
-                        const Text('SignalX', textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold)),
-                        const Text('Intelligent Signal & Fault Detection',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white60, letterSpacing: 1.1)),
+                        const Text(
+                          'Red Signal Alert',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 27,
+                            color: ink,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Text(
+                          'Operação de fibra óptica',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: mutedInk),
+                        ),
                         const SizedBox(height: 30),
-                        Text(_register ? 'Create your workspace account' : 'Sign in to your workspace',
-                            style: Theme.of(context).textTheme.titleLarge),
+                        Text(
+                          _register
+                              ? 'Criar acesso à equipe'
+                              : 'Entrar no painel',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                         const SizedBox(height: 18),
                         TextFormField(
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
-                          decoration: const InputDecoration(labelText: 'Email'),
-                          validator: (value) => value == null || !value.contains('@') ? 'Enter a valid email.' : null,
+                          decoration:
+                              const InputDecoration(labelText: 'E-mail'),
+                          validator: (value) =>
+                              value == null || !value.contains('@')
+                                  ? 'Digite um e-mail válido.'
+                                  : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _password,
                           obscureText: true,
                           autofillHints: const [AutofillHints.password],
-                          decoration: const InputDecoration(labelText: 'Password'),
-                          validator: (value) => value == null || value.length < 12
-                              ? 'Use at least 12 characters.'
-                              : null,
+                          decoration: const InputDecoration(labelText: 'Senha'),
+                          validator: (value) =>
+                              value == null || value.length < 12
+                                  ? 'Use pelo menos 12 caracteres.'
+                                  : null,
                         ),
                         if (_error != null) ...[
                           const SizedBox(height: 14),
-                          Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+                          Text(
+                            _error!,
+                            style: const TextStyle(color: Colors.redAccent),
+                          ),
                         ],
                         const SizedBox(height: 20),
                         FilledButton(
                           onPressed: _busy ? null : _submit,
                           child: Padding(
                             padding: const EdgeInsets.all(13),
-                            child: Text(_busy ? 'Please wait…' : _register ? 'Create account' : 'Sign in'),
+                            child: Text(
+                              _busy
+                                  ? 'Aguarde…'
+                                  : _register
+                                      ? 'Criar acesso'
+                                      : 'Entrar',
+                            ),
                           ),
                         ),
                         TextButton(
-                          onPressed: _busy ? null : () => setState(() {
-                            _register = !_register;
-                            _error = null;
-                          }),
-                          child: Text(_register ? 'I already have an account' : 'Create an account'),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                    _register = !_register;
+                                    _error = null;
+                                  }),
+                          child: Text(
+                            _register ? 'Já tenho acesso' : 'Criar acesso',
+                          ),
                         ),
                       ],
                     ),

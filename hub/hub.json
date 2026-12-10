@@ -40,7 +40,11 @@
       "https://github.com/Pemonition/Hackaton-2026/issues/24"
     ],
     [
-      "Board",
+      "Jira (quadro)",
+      "https://signalx-hackathon.atlassian.net/jira/software/projects/KAN/boards/2"
+    ],
+    [
+      "Board GitHub",
       "https://github.com/Pemonition/Hackaton-2026/issues"
     ]
   ],
@@ -182,18 +186,30 @@
         "frontend/lib/panel/incidents_view.dart, support_view.dart, simulator_view.dart, metrics_view.dart"
       ],
       "steps": [
-        "Foco é web: o painel já existe em frontend/lib/panel e roda em localhost:8080 e no Render. App mobile só depois do Demo Day (o mesmo código Flutter compila para Android).",
-        "Aplique cores e tipografia do Figma em widgets.dart e ajuste os cards.",
-        "Confira em 1366px e no celular. Os dados chegam a cada 3 s; não mude campos JSON sem avisar."
+        "Sem Docker: rode o Flutter apontando para a API do Render e crie sua conta na tela de login.",
+        "Crie a branch feat/21-painel-figma, aplique o Figma em widgets.dart e nas telas, veja com hot reload (r).",
+        "flutter analyze sem erros → commit → push → PR com Closes #21 e prints. Depois do merge, o Render publica a main em ~10 min."
       ],
       "cmds": [
         [
-          "Hot reload contra a API local",
-          "cd frontend\nflutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080"
+          "1. Baixar o projeto (só na 1ª vez)",
+          "git clone https://github.com/Pemonition/Hackaton-2026.git\ncd Hackaton-2026"
         ],
         [
-          "Antes do PR",
-          "flutter analyze"
+          "2. Branch nova a partir da main",
+          "git checkout main\ngit pull\ngit checkout -b feat/21-painel-figma"
+        ],
+        [
+          "3. Rodar o painel contra a API do Render",
+          "cd frontend\nflutter pub get\nflutter run -d chrome --dart-define=API_BASE_URL=https://hackathon-2026-api.onrender.com"
+        ],
+        [
+          "4. Antes do commit",
+          "flutter analyze\ndart format lib"
+        ],
+        [
+          "5. Commit e push",
+          "cd ..\ngit add frontend\ngit commit -m \"feat(panel): aplica cores e cards do Figma\"\ngit push -u origin feat/21-painel-figma"
         ]
       ],
       "tools": [
@@ -271,7 +287,8 @@
         "GitHub CLI",
         "Claude Code (ver seção IA)"
       ],
-      "done": "main verde e demo completo rodando ao fim de cada aula."
+      "done": "main verde e demo completo rodando ao fim de cada aula.",
+      "video": false
     }
   ],
   "updates": [
@@ -334,6 +351,62 @@
     {
       "date": "2026-12-09",
       "source": "Hugo",
+      "summary": "Apresentação do Demo Day em HTML editável (mapa, roteiro, notas, editor, PDF), no mesmo formato do Coreletter.",
+      "who": "Todos",
+      "action": "Cada um revisa e ajusta a sua tela na seção Apresentação do hub."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Hugo",
+      "summary": "Vídeos no hub: tour inicial (popup), way of work e um vídeo por pessoa na sua ordem de serviço.",
+      "who": "Todos",
+      "action": "Assistir o seu vídeo antes de começar a tarefa."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Grupo do time",
+      "summary": "Equipe confirmou: foco na web. João sem Docker precisa de API e usuário para testar as telas.",
+      "who": "João",
+      "action": "Rodar o Flutter local apontando para a API do Render e criar conta lá; dúvidas de API no issue #31."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Jira",
+      "summary": "Quadro próprio do SignalX criado no Jira, com as 19 tarefas do GitHub importadas (o número do GitHub vem no título). Time todo adicionado.",
+      "who": "Todos",
+      "action": "Aceitar o convite do Jira e mover o seu card para Em andamento ao começar."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "João abriu o PR #34 (Figma no painel, issue #21). CI verde.",
+      "who": "João",
+      "action": "Revisão do Hugo e do time; merge após aprovação."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "Vitor abriu o PR #36 (detecção < 10 s com falhas sobrepostas, issue #18). CI verde.",
+      "who": "Vitor",
+      "action": "Revisão e merge após aprovação."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "PR #35: painel funciona de qualquer dispositivo e ganha conta de demo (auditoria #33).",
+      "who": "Hugo",
+      "action": "Revisão do time."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "PRs aguardando revisão do time: #26 (uso de IA), #27 (apresentação + vídeos no hub), #32 (docs atualizados).",
+      "who": "Todos",
+      "action": "Revisores marcados no GitHub: aprovar ou comentar até o início da aula."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Hugo",
       "summary": "Decidido: transparência total sobre o uso de IA, com um slide na apresentação final.",
       "who": "Todos",
       "action": "Cada um completa em docs/ai-usage.md onde usou IA (ferramenta e para quê)."
@@ -349,7 +422,7 @@
   "ai": {
     "product": [
       "Nenhuma IA roda dentro do SignalX. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis (FaultDetector), ajustadas para a rede sintética.",
-      "Resumo por IA, previsão de restabelecimento e mapa são extras opcionais e ainda não foram feitos."
+      "Previsão de restabelecimento já existe e não usa IA (mediana dos incidentes resolvidos da mesma causa). Resumo por IA e mapa são extras opcionais ainda não feitos."
     ],
     "development": [
       "Agentes de IA (Claude Code; Codex no início) operados pelo Hugo escreveram rascunhos da maior parte do código e da documentação; o Hugo revisou cada mudança.",

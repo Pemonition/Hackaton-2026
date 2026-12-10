@@ -110,6 +110,11 @@ flowchart LR
   correct when an injected fault covered that customer and matches the group's root; an ungrouped one is
   correct when no fault covered the customer. The board shows the share of correct decisions, tickets
   grouped wrongly and tickets that should have been grouped. No schema change: statuses are derived.
+- Follow-up agent (rules, no AI): a grouped ticket is answered with the incident message as soon as it is
+  linked. When the group closes, each ticket's customer is checked against the live network state: if the
+  customer is still offline the ticket stays open as a post-restoration follow-up (own queue) instead of
+  being closed. The board shows average time to first response and to closing per ticket, and the largest
+  number of tickets closed by one action.
 
 ### Metrics (`DemoMetrics`)
 

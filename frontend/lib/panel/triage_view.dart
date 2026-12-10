@@ -78,6 +78,7 @@ class _TriageViewState extends State<TriageView> with Polling {
         .cast<Map<String, dynamic>>();
     final individual = board['individual'] as Map<String, dynamic>? ?? const {};
     final inTriage = board['inTriage'] as Map<String, dynamic>? ?? const {};
+    final followUp = board['followUp'] as Map<String, dynamic>? ?? const {};
     final received = (board['ticketsReceived'] as num? ?? 0).toInt();
     final workItems = (board['workItems'] as num? ?? 0).toInt();
 
@@ -107,7 +108,8 @@ class _TriageViewState extends State<TriageView> with Polling {
         const SizedBox(height: 3),
         const Text(
           'Cada chamado é classificado pela falha detectada na rede (regras determinísticas, sem IA generativa). '
-          'A equipe resolve um grupo, não um chamado por vez: ao resolver a causa raiz, todos os chamados do grupo são encerrados juntos.',
+          'A equipe resolve um grupo, não um chamado por vez: ao resolver a causa raiz, todos os chamados do grupo são encerrados juntos. '
+          'O agente de acompanhamento responde cada chamado na hora e, ao fechar o grupo, confere se cada cliente voltou: quem segue offline vira pendência, não é encerrado.',
           style: TextStyle(color: mutedInk, fontSize: 11),
         ),
         const SizedBox(height: 14),
@@ -144,6 +146,18 @@ class _TriageViewState extends State<TriageView> with Polling {
               color: _qualityColor(quality['accuracy'] as num?),
               icon: Icons.verified_outlined,
             ),
+            StatTile(
+              label: 'Tempo até a 1ª resposta',
+              value: formatSeconds(board['avgFirstResponseSeconds'] as num?),
+              hint: 'média dos chamados agrupados · resposta automática',
+              icon: Icons.quickreply_outlined,
+            ),
+            StatTile(
+              label: 'Tempo até o encerramento',
+              value: formatSeconds(board['avgCloseSeconds'] as num?),
+              hint: 'maior fechamento em bloco: ${board['largestGroupClosed'] ?? 0} chamados',
+              icon: Icons.done_all,
+            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -175,16 +189,23 @@ class _TriageViewState extends State<TriageView> with Polling {
         const SizedBox(height: 18),
         const SectionHeading(
           'Fora dos grupos',
-          detail: 'Chamados que o agente ainda analisa ou que seguem para atendimento individual',
+          detail: 'Chamados em acompanhamento, ainda em análise ou em atendimento individual',
         ),
         const SizedBox(height: 8),
         _Grid(
           minTileWidth: 320,
           children: [
             _QueueCard(
+              title: 'Pendências pós-normalização',
+              detail: 'Grupo encerrado, mas o cliente segue offline: acompanhamento individual',
+              color: statusInvestigating,
+              icon: Icons.track_changes,
+              queue: followUp,
+            ),
+            _QueueCard(
               title: 'Em triagem',
               detail: 'Queda recente: aguardando correlação com outros clientes',
-              color: statusInvestigating,
+              color: accent,
               icon: Icons.manage_search,
               queue: inTriage,
             ),
@@ -265,6 +286,7 @@ class _Legend extends StatelessWidget {
         children: [
           _LegendDot(color: statusCritical, label: 'Aberto'),
           _LegendDot(color: statusNormal, label: 'Encerrado'),
+          _LegendDot(color: statusInvestigating, label: 'Pendente'),
           _LegendDot(color: statusAttention, label: 'A conferir'),
         ],
       );
@@ -307,6 +329,7 @@ class _GroupCard extends StatelessWidget {
     final open = (group['openTickets'] as num? ?? 0).toInt();
     final confirmed = (group['confirmed'] as num? ?? 0).toInt();
     final questioned = (group['questioned'] as num? ?? 0).toInt();
+    final followUps = (group['followUps'] as num? ?? 0).toInt();
     final sample = (group['sample'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
 
@@ -418,12 +441,21 @@ class _GroupCard extends StatelessWidget {
                     : 'Resolver causa raiz · encerra $tickets chamado${tickets == 1 ? '' : 's'}',
               ),
             )
-          else
+          else ...[
             Text(
               'Encerrado às ${formatTime(group['resolvedAt'] as String?)}: '
-              '$tickets chamado${tickets == 1 ? '' : 's'} encerrado${tickets == 1 ? '' : 's'} com uma única ação.',
+              '${tickets - followUps} de $tickets chamado${tickets == 1 ? '' : 's'} encerrado${tickets == 1 ? '' : 's'} com uma única ação.',
               style: const TextStyle(color: statusNormal, fontSize: 12, fontWeight: FontWeight.w600),
             ),
+            if (followUps > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '$followUps cliente${followUps == 1 ? '' : 's'} ainda offline: chamado${followUps == 1 ? '' : 's'} mantido${followUps == 1 ? '' : 's'} em acompanhamento.',
+                  style: const TextStyle(color: statusInvestigating, fontSize: 11),
+                ),
+              ),
+          ],
         ],
       ),
     );
@@ -497,7 +529,9 @@ class _ClusterPainter extends CustomPainter {
           ? statusAttention
           : ticket['status'] == 'OPEN_IN_GROUP'
               ? statusCritical
-              : statusNormal;
+              : ticket['status'] == 'FOLLOW_UP'
+                  ? statusInvestigating
+                  : statusNormal;
       canvas.drawCircle(positions[i], dot, Paint()..color = color);
     }
     canvas.drawCircle(center, hubRadius, Paint()..color = hub);

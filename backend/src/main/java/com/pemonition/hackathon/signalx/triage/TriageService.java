@@ -2,6 +2,7 @@ package com.pemonition.hackathon.signalx.triage;
 
 import com.pemonition.hackathon.signalx.contract.Contract.ControlCommand;
 import com.pemonition.hackathon.signalx.contract.Contract.FaultCause;
+import com.pemonition.hackathon.signalx.detection.FaultDetector;
 import com.pemonition.hackathon.signalx.queue.EventBus;
 import com.pemonition.hackathon.signalx.queue.EventBus.Channel;
 import com.pemonition.hackathon.signalx.topology.Topology;
@@ -28,6 +29,10 @@ import java.util.UUID;
  * non-merged incident; tickets of incidents merged into it belong to the same group. A ticket's status
  * follows its group, so solving the root cause closes every ticket of the group at once.
  * No schema change: the status is derived from {@code customer_contacts} and {@code incidents}.
+ * <p>
+ * Follow-up agent (rules, no AI): every ticket of a group gets the incident message as soon as it is linked,
+ * and when the group closes the agent checks each ticket's customer against the live network state. A
+ * customer still offline keeps the ticket open as a post-restoration follow-up instead of closing it falsely.
  */
 @Service
 @ConditionalOnProperty(name = "signalx.detector.enabled", havingValue = "true")
@@ -37,12 +42,14 @@ public class TriageService {
     static final int MAX_TICKETS = 5000;
     static final Duration RECENT = Duration.ofMinutes(30);
 
-    public record TicketView(String eventId, String customerId, Instant occurredAt, String status, String verdict) {}
+    /** {@code firstResponseSeconds}: contact until the first answer; {@code closeSeconds}: contact until closed. */
+    public record TicketView(String eventId, String customerId, Instant occurredAt, String status, String verdict,
+                             Double firstResponseSeconds, Double closeSeconds) {}
 
     public record Group(
             UUID incidentId, String code, String status, String cause, String causeLabel, String rootNodeId,
             String rootNodeType, String rootNodeName, String areaNames, int affectedCustomers, int tickets,
-            int openTickets, int closedTickets, int confirmed, int questioned, Instant openedAt, Instant resolvedAt,
+            int openTickets, int closedTickets, int followUps, int confirmed, int questioned, Instant openedAt, Instant resolvedAt,
             List<TicketView> sample) {}
 
     public record Queue(int tickets, List<TicketView> sample) {}
@@ -51,8 +58,9 @@ public class TriageService {
 
     public record Board(
             int ticketsReceived, int groupedTickets, int rootCauseGroups, int activeGroups, int workItems,
-            int closedByGroup, int closedAtFirstContact, Quality quality, List<Group> groups, Queue individual,
-            Queue inTriage, Instant generatedAt) {}
+            int closedByGroup, int closedAtFirstContact, int largestGroupClosed, Double avgFirstResponseSeconds,
+            Double avgCloseSeconds, Quality quality, List<Group> groups, Queue individual, Queue inTriage,
+            Queue followUp, Instant generatedAt) {}
 
     public record ResolveResult(String code, int faultsEnded, int ticketsToClose, String message) {}
 
@@ -60,17 +68,20 @@ public class TriageService {
                             String rootNodeType, String rootNodeName, String areaNames, int affected,
                             Instant openedAt, Instant resolvedAt) {}
 
-    private record Contact(String eventId, String customerId, Instant occurredAt, String outcome, UUID incidentId) {}
+    private record Contact(String eventId, String customerId, Instant occurredAt, Instant receivedAt, String outcome,
+                           UUID incidentId) {}
 
     private final JdbcTemplate jdbc;
     private final Topology topology;
     private final EventBus bus;
+    private final FaultDetector detector;
     private final TriageJudge judge;
 
-    public TriageService(JdbcTemplate jdbc, Topology topology, EventBus bus) {
+    public TriageService(JdbcTemplate jdbc, Topology topology, EventBus bus, FaultDetector detector) {
         this.jdbc = jdbc;
         this.topology = topology;
         this.bus = bus;
+        this.detector = detector;
         this.judge = new TriageJudge(topology);
     }
 
@@ -87,10 +98,10 @@ public class TriageService {
             incidents.put(incident.id(), incident);
         });
         var contacts = jdbc.query("""
-                SELECT event_id, customer_id, occurred_at, outcome, incident_id FROM customer_contacts
+                SELECT event_id, customer_id, occurred_at, received_at, outcome, incident_id FROM customer_contacts
                 ORDER BY occurred_at DESC LIMIT ?""",
-                (rs, i) -> new Contact(rs.getString(1), rs.getString(2), instant(rs.getTimestamp(3)), rs.getString(4),
-                        rs.getObject(5, UUID.class)), MAX_TICKETS);
+                (rs, i) -> new Contact(rs.getString(1), rs.getString(2), instant(rs.getTimestamp(3)),
+                        instant(rs.getTimestamp(4)), rs.getString(5), rs.getObject(6, UUID.class)), MAX_TICKETS);
         var faults = jdbc.query("""
                 SELECT node_id, started_at, ended_at FROM scenario_faults WHERE affected_customers > 0""",
                 (rs, i) -> new TriageJudge.Fault(rs.getString(1), instant(rs.getTimestamp(2)), instant(rs.getTimestamp(3))));
@@ -98,6 +109,10 @@ public class TriageService {
         var byGroup = new LinkedHashMap<UUID, List<TicketView>>();
         var individual = new ArrayList<TicketView>();
         var inTriage = new ArrayList<TicketView>();
+        var followUp = new ArrayList<TicketView>();
+        var responseTimes = new ArrayList<Double>();
+        var closeTimes = new ArrayList<Double>();
+        var closedPerGroup = new HashMap<UUID, Integer>();
         int closedByGroup = 0, firstContact = 0, evaluated = 0, correct = 0, wrong = 0, missed = 0;
         for (var contact : contacts) {
             var group = contact.incidentId() == null ? null : root(incidents, contact.incidentId());
@@ -110,10 +125,22 @@ public class TriageService {
                 case PENDING -> { }
             }
             String status;
+            Double response = null;
+            Double close = null;
             if (group != null) {
-                var closed = !"ACTIVE".equals(group.status());
-                if (closed) closedByGroup++;
-                status = closed ? "CLOSED_WITH_GROUP" : "OPEN_IN_GROUP";
+                // The incident message answers the ticket as soon as it is linked: on arrival, or when the group opens.
+                var answeredAt = later(contact.receivedAt(), group.openedAt());
+                response = seconds(contact.occurredAt(), answeredAt);
+                if ("ACTIVE".equals(group.status())) {
+                    status = "OPEN_IN_GROUP";
+                } else if (detector.customerState(contact.customerId()).offline()) {
+                    status = "FOLLOW_UP";
+                } else {
+                    status = "CLOSED_WITH_GROUP";
+                    closedByGroup++;
+                    closedPerGroup.merge(group.id(), 1, Integer::sum);
+                    close = group.resolvedAt() == null ? null : seconds(contact.occurredAt(), later(answeredAt, group.resolvedAt()));
+                }
             } else {
                 status = switch (contact.outcome()) {
                     case "INDIVIDUAL_TICKET" -> "OPEN_INDIVIDUAL";
@@ -122,8 +149,12 @@ public class TriageService {
                 };
                 if ("CLOSED_FIRST_CONTACT".equals(status)) firstContact++;
             }
-            var view = new TicketView(contact.eventId(), contact.customerId(), contact.occurredAt(), status, verdict.name());
+            if (response != null) responseTimes.add(response);
+            if (close != null) closeTimes.add(close);
+            var view = new TicketView(contact.eventId(), contact.customerId(), contact.occurredAt(), status, verdict.name(),
+                    response, close);
             if (group != null) byGroup.computeIfAbsent(group.id(), key -> new ArrayList<>()).add(view);
+            if ("FOLLOW_UP".equals(status)) followUp.add(view);
             else if ("OPEN_INDIVIDUAL".equals(status)) individual.add(view);
             else if ("IN_TRIAGE".equals(status)) inTriage.add(view);
         }
@@ -143,9 +174,12 @@ public class TriageService {
         var activeGroups = (int) incidents.values().stream().filter(incident -> "ACTIVE".equals(incident.status())).count();
         var grouped = byGroup.values().stream().mapToInt(List::size).sum();
         var quality = new Quality(evaluated, correct, wrong, missed, evaluated == 0 ? null : (double) correct / evaluated);
+        var largest = closedPerGroup.values().stream().mapToInt(Integer::intValue).max().orElse(0);
         return new Board(contacts.size(), grouped, byGroup.size(), activeGroups,
-                byGroup.size() + individual.size() + inTriage.size(), closedByGroup, firstContact, quality, shown,
-                new Queue(individual.size(), sample(individual)), new Queue(inTriage.size(), sample(inTriage)), now);
+                byGroup.size() + individual.size() + inTriage.size() + followUp.size(), closedByGroup, firstContact,
+                largest, average(responseTimes), average(closeTimes), quality, shown,
+                new Queue(individual.size(), sample(individual)), new Queue(inTriage.size(), sample(inTriage)),
+                new Queue(followUp.size(), sample(followUp)), now);
     }
 
     /**
@@ -188,16 +222,19 @@ public class TriageService {
     }
 
     private Group group(Incident incident, List<TicketView> tickets) {
-        int open = 0, closed = 0, confirmed = 0, questioned = 0;
+        int open = 0, closed = 0, followUps = 0, confirmed = 0, questioned = 0;
         for (var ticket : tickets) {
-            if ("OPEN_IN_GROUP".equals(ticket.status())) open++;
-            else closed++;
+            switch (ticket.status()) {
+                case "OPEN_IN_GROUP" -> open++;
+                case "FOLLOW_UP" -> followUps++;
+                default -> closed++;
+            }
             if (Verdict.CORRECT_GROUP.name().equals(ticket.verdict())) confirmed++;
             else if (Verdict.WRONG_GROUP.name().equals(ticket.verdict())) questioned++;
         }
         return new Group(incident.id(), incident.code(), incident.status(), incident.cause(),
                 FaultCause.valueOf(incident.cause()).label(), incident.rootNodeId(), incident.rootNodeType(),
-                incident.rootNodeName(), incident.areaNames(), incident.affected(), tickets.size(), open, closed,
+                incident.rootNodeName(), incident.areaNames(), incident.affected(), tickets.size(), open, closed, followUps,
                 confirmed, questioned, incident.openedAt(), incident.resolvedAt(), sample(tickets));
     }
 
@@ -214,6 +251,21 @@ public class TriageService {
 
     private static List<TicketView> sample(List<TicketView> tickets) {
         return tickets.size() <= MAX_SAMPLE ? tickets : tickets.subList(0, MAX_SAMPLE);
+    }
+
+    private static Instant later(Instant a, Instant b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return a.isAfter(b) ? a : b;
+    }
+
+    private static Double seconds(Instant from, Instant to) {
+        if (from == null || to == null) return null;
+        return Math.max(0, Duration.between(from, to).toMillis() / 1000.0);
+    }
+
+    private static Double average(List<Double> values) {
+        return values.isEmpty() ? null : values.stream().mapToDouble(Double::doubleValue).average().orElse(0);
     }
 
     private static Instant instant(Timestamp timestamp) {

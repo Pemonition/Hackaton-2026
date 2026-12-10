@@ -1,6 +1,7 @@
 package com.pemonition.hackathon.signalx.incident;
 
 import com.pemonition.hackathon.signalx.contract.Contract.FaultCause;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -48,6 +49,8 @@ public class RestorationEstimator {
     private final int historySize;
     private final ZoneId zone;
 
+    // Two constructors: tell Spring which one to use (the other is for tests).
+    @Autowired
     public RestorationEstimator(
             JdbcTemplate jdbc,
             @Value("${signalx.restoration.default-seconds:120}") long defaultSeconds,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import 'customer_view.dart';
 import 'incidents_view.dart';
 import 'metrics_view.dart';
 import 'simulator_view.dart';
@@ -33,6 +34,7 @@ class _OpsShellState extends State<OpsShell> {
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Painel de Operação'),
     (Icons.warning_amber_outlined, Icons.warning_amber_rounded, 'Incidentes'),
     (Icons.hub_outlined, Icons.hub, 'Triagem'),
+    (Icons.smartphone_outlined, Icons.smartphone, 'Visão do cliente'),
     (Icons.headset_mic_outlined, Icons.headset_mic_rounded, 'Atendimento'),
     (Icons.science_outlined, Icons.science_rounded, 'Simulador'),
     (Icons.insights_outlined, Icons.insights, 'Métricas'),
@@ -45,6 +47,7 @@ class _OpsShellState extends State<OpsShell> {
         ),
         IncidentsView(api: widget.api, initialDetail: true),
         TriageView(api: widget.api),
+        CustomerView(api: widget.api),
         SupportView(api: widget.api),
         SimulatorView(api: widget.api),
         MetricsView(api: widget.api),
@@ -204,6 +207,7 @@ class _Sidebar extends StatelessWidget {
     (Icons.grid_view_outlined, 'Painel de Operação'),
     (Icons.warning_amber_outlined, 'Incidentes'),
     (Icons.hub_outlined, 'Triagem'),
+    (Icons.smartphone_outlined, 'Visão do cliente'),
     (Icons.headset_mic_outlined, 'Atendimento'),
     (Icons.science_outlined, 'Simulador'),
     (Icons.insights_outlined, 'Métricas'),

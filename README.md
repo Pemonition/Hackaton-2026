@@ -117,6 +117,14 @@ flowchart LR
   being closed. The board shows average time to first response and to closing per ticket, and the largest
   number of tickets closed by one action.
 
+### Simulated customer view (panel tab "Visão do cliente")
+
+- Pick a synthetic customer (suggestions list customers inside active failures) and see what they see:
+  connection status, the proactive notice (simulated SMS), their tickets and the agents' replies.
+- "Abrir chamado" publishes the same `CUSTOMER_CONTACT` event the simulator emits
+  (`POST /api/portal/customers/{id}/contact`), so the ticket goes through the real detector, triage and
+  follow-up agents. Judges can use it as customers during the demo.
+
 ### Metrics (`DemoMetrics`)
 
 The simulator publishes the ground truth of each injected failure on a separate queue that only the

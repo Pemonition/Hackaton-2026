@@ -133,7 +133,7 @@ public class TriageService {
                 response = seconds(contact.occurredAt(), answeredAt);
                 if ("ACTIVE".equals(group.status())) {
                     status = "OPEN_IN_GROUP";
-                } else if (detector.customerState(contact.customerId()).offline()) {
+                } else if (stillDownSince(contact.customerId(), group.resolvedAt())) {
                     status = "FOLLOW_UP";
                 } else {
                     status = "CLOSED_WITH_GROUP";
@@ -142,9 +142,11 @@ public class TriageService {
                     close = group.resolvedAt() == null ? null : seconds(contact.occurredAt(), later(answeredAt, group.resolvedAt()));
                 }
             } else {
+                // An isolated outage or a contact still in triage ends when the customer is back online.
+                var down = detector.customerState(contact.customerId()).offline();
                 status = switch (contact.outcome()) {
-                    case "INDIVIDUAL_TICKET" -> "OPEN_INDIVIDUAL";
-                    case "PENDING_CORRELATION" -> "IN_TRIAGE";
+                    case "INDIVIDUAL_TICKET" -> down ? "OPEN_INDIVIDUAL" : "CLOSED_INDIVIDUAL";
+                    case "PENDING_CORRELATION" -> down ? "IN_TRIAGE" : "CLOSED_FIRST_CONTACT";
                     default -> "CLOSED_FIRST_CONTACT";
                 };
                 if ("CLOSED_FIRST_CONTACT".equals(status)) firstContact++;
@@ -251,6 +253,12 @@ public class TriageService {
 
     private static List<TicketView> sample(List<TicketView> tickets) {
         return tickets.size() <= MAX_SAMPLE ? tickets : tickets.subList(0, MAX_SAMPLE);
+    }
+
+    /** Offline now, and already offline when the group closed (not a new, unrelated outage). */
+    private boolean stillDownSince(String customerId, Instant resolvedAt) {
+        var state = detector.customerState(customerId);
+        return state.offline() && (resolvedAt == null || state.since() == null || !state.since().isAfter(resolvedAt));
     }
 
     private static Instant later(Instant a, Instant b) {

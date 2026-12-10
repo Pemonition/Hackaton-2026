@@ -9,7 +9,7 @@ confirm or correct them before Demo Day.
 - SignalX has no AI or machine-learning component at runtime. Detection, probable cause and incident
   grouping are deterministic rules in `FaultDetector` (thresholds, time windows, majority reason), tuned
   for the synthetic network and explainable line by line.
-- A restoration estimate exists and uses no AI: the median duration of recently resolved incidents with the same cause (#46). An AI incident summary and a map were optional extras and were not built.
+- A restoration estimate exists and uses no AI: the median duration of recently resolved incidents with the same cause (#46). The optional map was built as a schematic grid of the 12 fictitious areas (no geography, no AI); the optional AI incident summary was not built.
 
 ## In development
 

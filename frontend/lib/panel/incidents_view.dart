@@ -236,7 +236,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
           },
         ),
         const SizedBox(height: 10),
-        _NetworkMap(incidents: active),
+        _NetworkMap(api: widget.api, incidents: active, onSelect: _select),
       ],
     );
   }
@@ -802,46 +802,186 @@ class _RecentActivity extends StatelessWidget {
   }
 }
 
-class _NetworkMap extends StatelessWidget {
-  const _NetworkMap({required this.incidents});
+class _NetworkMap extends StatefulWidget {
+  const _NetworkMap({
+    required this.api,
+    required this.incidents,
+    required this.onSelect,
+  });
+
+  final ApiClient api;
   final List<dynamic> incidents;
+  final ValueChanged<String> onSelect;
 
   @override
-  Widget build(BuildContext context) => PanelCard(
-        padding: const EdgeInsets.all(13),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SectionHeading(
-              'Mapa esquemático da rede',
-              detail: 'Backbone e distribuição · Vale do Itajaí / SC',
-              trailing: Wrap(
-                spacing: 10,
-                children: [
-                  _Legend('Normalizado', statusNormal),
-                  _Legend('Em análise', statusInvestigating),
-                  _Legend('Atenção', statusAttention),
-                  _Legend('Crítico', statusCritical),
-                ],
-              ),
+  State<_NetworkMap> createState() => _NetworkMapState();
+}
+
+/// Schematic grid of the fictitious areas from `GET /api/topology`. Each area
+/// is coloured by the share of its customers that sit under the root node of an
+/// active incident. There is no real geography: tiles are only ordered by id.
+class _NetworkMapState extends State<_NetworkMap> {
+  Map<String, dynamic>? _topology;
+  bool _fetching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadTopology());
+  }
+
+  @override
+  void didUpdateWidget(covariant _NetworkMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_topology == null) unawaited(_loadTopology());
+  }
+
+  Future<void> _loadTopology() async {
+    if (_fetching) return;
+    _fetching = true;
+    try {
+      final topology =
+          await widget.api.get('/api/topology') as Map<String, dynamic>;
+      if (mounted) setState(() => _topology = topology);
+    } catch (_) {
+      // Keep the incident list below as a fallback; retry on the next poll.
+    } finally {
+      _fetching = false;
+    }
+  }
+
+  List<Map<String, dynamic>> _nodes(String type) =>
+      ((_topology?['nodes'] as Map<String, dynamic>?)?[type]
+                  as List<dynamic>? ??
+              [])
+          .cast<Map<String, dynamic>>();
+
+  /// CTO ids under an incident root node (the CTO is the smallest unit that
+  /// has an area).
+  Set<String> _ctosUnder(
+    String? rootId,
+    String? rootType,
+    List<Map<String, dynamic>> ctos,
+    Map<String, String?> ponParent,
+  ) {
+    if (rootId == null) return {};
+    return {
+      for (final cto in ctos)
+        if (switch (rootType) {
+          'CTO' => cto['id'] == rootId,
+          'PON' => cto['parentId'] == rootId,
+          'OLT' => ponParent[cto['parentId']] == rootId,
+          'AREA' => cto['areaId'] == rootId,
+          _ => false,
+        })
+          cto['id'] as String,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final incidents = widget.incidents;
+    final areas = _nodes('AREA');
+    final ctos = _nodes('CTO');
+    final ponParent = {
+      for (final pon in _nodes('PON'))
+        pon['id'] as String: pon['parentId'] as String?,
+    };
+    final ctoById = {for (final cto in ctos) cto['id'] as String: cto};
+    final affectedCtos = <String>{};
+    final incidentsByArea = <String, List<Map<String, dynamic>>>{};
+    for (final raw in incidents) {
+      final incident = raw as Map<String, dynamic>;
+      final under = _ctosUnder(
+        incident['rootNodeId'] as String?,
+        incident['rootNodeType'] as String?,
+        ctos,
+        ponParent,
+      );
+      affectedCtos.addAll(under);
+      final areaIds = {
+        for (final id in under) ctoById[id]?['areaId'] as String?
+      };
+      for (final areaId in areaIds.whereType<String>()) {
+        incidentsByArea.putIfAbsent(areaId, () => []).add(incident);
+      }
+    }
+    final affectedByArea = <String, int>{};
+    for (final id in affectedCtos) {
+      final cto = ctoById[id]!;
+      final areaId = cto['areaId'] as String?;
+      if (areaId == null) continue;
+      affectedByArea[areaId] = (affectedByArea[areaId] ?? 0) +
+          ((cto['customers'] as num?)?.toInt() ?? 0);
+    }
+
+    return PanelCard(
+      padding: const EdgeInsets.all(13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeading(
+            'Mapa esquemático da rede',
+            detail: 'Áreas fictícias · topologia sintética',
+            trailing: Wrap(
+              spacing: 10,
+              children: [
+                _Legend('Normal', statusNormal),
+                _Legend('Atenção (parte da área)', statusAttention),
+                _Legend('Crítico (área inteira)', statusCritical),
+              ],
             ),
+          ),
+          const SizedBox(height: 10),
+          if (areas.isNotEmpty)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 8.0;
+                final columns = constraints.maxWidth < 480
+                    ? 2
+                    : (constraints.maxWidth < 760 ? 3 : 4);
+                final width =
+                    ((constraints.maxWidth - gap * (columns - 1)) / columns)
+                        .floorToDouble();
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final area in areas)
+                      SizedBox(
+                        width: width,
+                        child: _AreaTile(
+                          area: area,
+                          affected: affectedByArea[area['id']] ?? 0,
+                          incidents: incidentsByArea[area['id']] ??
+                              const <Map<String, dynamic>>[],
+                          onSelect: widget.onSelect,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          if (areas.isNotEmpty && incidents.isNotEmpty)
             const SizedBox(height: 10),
-            if (incidents.isEmpty)
-              const SizedBox(
-                height: 54,
-                child: EmptyState(
-                  title: 'Sem segmentos afetados',
-                  detail:
-                      'Todos os nós monitorados estão operando normalmente.',
-                ),
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final item in incidents.take(5))
-                    Container(
+          if (incidents.isEmpty && areas.isEmpty)
+            const SizedBox(
+              height: 54,
+              child: EmptyState(
+                title: 'Sem segmentos afetados',
+                detail: 'Todos os nós monitorados estão operando normalmente.',
+              ),
+            )
+          else if (incidents.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in incidents.take(5))
+                  InkWell(
+                    onTap: () => widget.onSelect(item['id'] as String),
+                    borderRadius: BorderRadius.circular(5),
+                    child: Container(
                       constraints: const BoxConstraints(
                         minWidth: 180,
                         maxWidth: 320,
@@ -896,11 +1036,93 @@ class _NetworkMap extends StatelessWidget {
                         ],
                       ),
                     ),
-                ],
-              ),
-          ],
-        ),
-      );
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AreaTile extends StatelessWidget {
+  const _AreaTile({
+    required this.area,
+    required this.affected,
+    required this.incidents,
+    required this.onSelect,
+  });
+
+  final Map<String, dynamic> area;
+  final int affected;
+  final List<Map<String, dynamic>> incidents;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = (area['customers'] as num?)?.toInt() ?? 0;
+    final color = affected == 0
+        ? statusNormal
+        : (affected >= total ? statusCritical : statusAttention);
+    final codes = incidents.map((incident) => '${incident['code']}').join(', ');
+    final detail = affected == 0
+        ? '${formatCount(total)} clientes'
+        : '${formatCount(affected)} de ${formatCount(total)} clientes';
+    final tile = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: affected == 0 ? 0.06 : 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            affected == 0 ? Icons.check_circle_outline : Icons.warning_amber,
+            color: color,
+            size: 16,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${area['name']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '${area['id']} · $detail',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: affected == 0 ? mutedInk : color,
+                    fontSize: 9,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (incidents.isEmpty) return tile;
+    return Tooltip(
+      message: 'Incidentes: $codes',
+      child: InkWell(
+        onTap: () => onSelect(incidents.first['id'] as String),
+        borderRadius: BorderRadius.circular(5),
+        child: tile,
+      ),
+    );
+  }
 }
 
 class _Legend extends StatelessWidget {

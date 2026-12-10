@@ -8,6 +8,8 @@ import 'api_client.dart';
 import 'panel/ops_shell.dart';
 import 'panel/widgets.dart';
 
+const _authRequestTimeout = Duration(seconds: 90);
+
 void main() => runApp(const SignalXApp());
 
 class SignalXApp extends StatelessWidget {
@@ -139,6 +141,7 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   String? _token;
   Map<String, dynamic>? _user;
+  String? _restoreError;
   bool _restoring = true;
 
   @override
@@ -152,7 +155,7 @@ class _AuthGateState extends State<AuthGate> {
     try {
       final token = await SessionStore.readToken();
       if (token != null) {
-        final user = await fetchProfile(token);
+        final user = await fetchProfile(token).timeout(_authRequestTimeout);
         if (user != null) {
           if (mounted) {
             setState(() {
@@ -164,8 +167,12 @@ class _AuthGateState extends State<AuthGate> {
         }
         await SessionStore.clear();
       }
+    } on TimeoutException {
+      _restoreError =
+          'A validação da sessão demorou mais de 90 segundos. Entre novamente quando a API estiver disponível.';
     } on Exception {
-      // Storage or network unavailable: fall back to the sign-in page.
+      _restoreError =
+          'Não foi possível validar a sessão salva. Entre novamente quando a API estiver disponível.';
     } finally {
       if (mounted) setState(() => _restoring = false);
     }
@@ -201,28 +208,37 @@ class _AuthGateState extends State<AuthGate> {
         onSignOut: _signedOut,
       );
     }
-    return SignInPage(onSignedIn: _signedIn);
+    return SignInPage(
+      onSignedIn: _signedIn,
+      initialError: _restoreError,
+    );
   }
 }
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({required this.onSignedIn, super.key});
+  const SignInPage({required this.onSignedIn, this.initialError, super.key});
 
   final Future<void> Function(String token, Map<String, dynamic> user)
       onSignedIn;
+  final String? initialError;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
 }
 
 class _SignInPageState extends State<SignInPage> {
-  static const _authRequestTimeout = Duration(seconds: 90);
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _register = false;
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _error = widget.initialError;
+  }
 
   @override
   void dispose() {

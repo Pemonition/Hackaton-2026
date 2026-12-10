@@ -86,6 +86,7 @@ flowchart LR
   (primary key incident + customer); events and contacts carry unique IDs (idempotent consumption).
 - New affected customers and late contacts join the open incident and are notified without new tickets.
 - Timeline: first signal, detection, notices, customers added, contacts, restoration, normalization notice.
+- Restoration estimate: while an incident is active, the incident detail and the support lookup return `restoration`: the opening time plus the median duration of the last resolved incidents with the same cause (default `SIGNALX_RESTORATION_DEFAULT_SECONDS` until there are 3 samples). Always shown as an estimate; once late it reads "under review".
 - Notices are simulated (`customer_notifications` table, channel "SMS (simulado)"); nothing is sent.
 
 ### Metrics (`DemoMetrics`)

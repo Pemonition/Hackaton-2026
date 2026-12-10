@@ -22,7 +22,10 @@ class ApiClient {
       };
 
   Future<dynamic> get(String path) async {
-    final response = await http.get(Uri.parse('$apiBaseUrl$path'), headers: _headers);
+    final response = await http.get(
+      Uri.parse('$apiBaseUrl$path'),
+      headers: _headers,
+    );
     return _decode(response);
   }
 
@@ -68,6 +71,16 @@ String formatTime(String? iso) {
   return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
 }
 
-String formatPercent(num? value) => value == null ? '—' : '${(value * 100).toStringAsFixed(0)}%';
+String formatPercent(num? value) =>
+    value == null ? '—' : '${(value * 100).toStringAsFixed(0)}%';
 
-String formatSeconds(num? value) => value == null ? '—' : '${value.toStringAsFixed(1)} s';
+String formatSeconds(num? value) {
+  if (value == null) return '—';
+  if (value >= 60) {
+    final totalSeconds = value.round();
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    return '$minutes min ${seconds.toString().padLeft(2, '0')} s';
+  }
+  return '${value.toStringAsFixed(1).replaceAll('.', ',')} s';
+}

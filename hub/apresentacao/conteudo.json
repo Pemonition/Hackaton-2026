@@ -1,0 +1,215 @@
+{
+  "title": "SignalX · Red Signal Alert",
+  "subtitle": "Apresentação do Demo Day",
+  "team": "Equipe SignalX · Alex, Bernardo, Davi, Hugo, João e Vitor · Hackathon 2026",
+  "reference": "main @ PR #17",
+  "date": "09/12/2026 (rascunho da equipe)",
+  "demoUrl": "https://hackathon-2026-api.onrender.com/",
+  "slides": [
+    {
+      "id": "abertura",
+      "chapter": "Abertura",
+      "layout": "cover",
+      "title": "SignalX · Red Signal Alert",
+      "lead": "Uma falha, um incidente, o cliente avisado antes de ligar. Detectamos falhas massivas numa rede de fibra simulada e entregamos ao atendimento a mensagem certa.",
+      "points": [],
+      "speaker": "Alex (sugestão)",
+      "seconds": 20,
+      "notes": "Cumprimente a banca e diga em uma frase o que o SignalX faz. Mostre o QR: quem quiser pode abrir o painel no celular enquanto apresentamos (é preciso criar uma conta). Passe para o problema.",
+      "source": "README.md",
+      "visual": {}
+    },
+    {
+      "id": "problema",
+      "chapter": "Problema",
+      "layout": "standard",
+      "title": "Quando uma fibra rompe, centenas de alarmes e chamadas chegam ao mesmo tempo.",
+      "lead": "Sem agrupar, cada alarme e cada ligação parecem um problema diferente.",
+      "points": [
+        "A operação vê dezenas de ONUs offline e não sabe se é uma falha ou várias.",
+        "O atendimento abre um chamado por cliente para a mesma causa.",
+        "O cliente liga sem saber que a falha já é conhecida.",
+        "Falhas isoladas (um cliente) e massivas (muitos) precisam de tratamentos diferentes."
+      ],
+      "speaker": "Alex (sugestão)",
+      "seconds": 40,
+      "notes": "Conte a situação do ponto de vista do atendente: telefone tocando, todos com o mesmo problema. Use a interpretação da própria equipe, com suas palavras. Feche com: 'o SignalX transforma esse ruído em um incidente só'.",
+      "source": "Interpretação da equipe; README.md",
+      "visual": {}
+    },
+    {
+      "id": "solucao",
+      "chapter": "Solução",
+      "layout": "journey",
+      "title": "Detectar, agrupar, avisar e atender.",
+      "lead": "Quatro passos automáticos, do primeiro sinal até a resposta ao cliente.",
+      "points": [
+        "Detecta a falha massiva em segundos",
+        "Agrupa alarmes e contatos em um incidente",
+        "Avisa os clientes afetados (simulado)",
+        "Atendimento consulta e repassa a mensagem"
+      ],
+      "speaker": "Vitor (sugestão)",
+      "seconds": 40,
+      "notes": "Explique cada passo em uma frase. Destaque que um cliente que liga depois de avisado não gera chamado novo: entra no incidente que já existe. Os avisos são simulados (tabela de notificações, canal 'SMS simulado'), nada é enviado de verdade.",
+      "source": "README.md · Incident rules",
+      "visual": {}
+    },
+    {
+      "id": "arquitetura",
+      "chapter": "Funcionamento",
+      "layout": "architecture",
+      "title": "Arquitetura: tudo passa por uma fila.",
+      "lead": "Simulador e detector não se conhecem: só conversam pela fila, como numa operadora real.",
+      "points": [
+        "Simulador: Java, semente fixa, 3.072 clientes",
+        "RabbitMQ: eventos, contatos e verdade",
+        "Detector: regras em Java, a cada 2 s",
+        "Incidentes: PostgreSQL + Flyway",
+        "Painel: Flutter web, atualiza a cada 3 s"
+      ],
+      "speaker": "Hugo (sugestão)",
+      "seconds": 45,
+      "notes": "Um comando sobe tudo: docker compose up --build. Simulador e API são a mesma imagem Java 25 / Spring Boot 3.5 com papéis diferentes. A 'verdade' de cada falha injetada vai numa fila separada que só o módulo de métricas lê, para medirmos acerto sem o detector trapacear. No Render roda tudo em um processo com fila em memória porque o plano grátis não tem broker.",
+      "source": "README.md · Architecture; docs/decisions/0002",
+      "visual": {
+        "caption": "Topologia fictícia: 3 OLTs → 8 portas PON → 8 CTOs → 16 clientes, e 12 áreas de energia."
+      }
+    },
+    {
+      "id": "regras",
+      "chapter": "Funcionamento",
+      "layout": "quality",
+      "title": "Regras de detecção explicáveis, sem caixa-preta.",
+      "lead": "Cada decisão do detector pode ser explicada em uma linha.",
+      "points": [
+        "Candidato a falha massiva: ≥ 4 clientes offline e ≥ 50% de um nó (OLT/PON/CTO) ou ≥ 40% de uma área.",
+        "Causa provável: alarme de equipamento → equipamento; dying gasp → energia; perda de sinal → fibra.",
+        "O maior nó válido vence após 3 s estável: uma falha abre um incidente só.",
+        "Offline sem padrão por 20 s = falha isolada: vira chamado individual.",
+        "Incidente fecha quando 90% dos clientes voltam e o alarme some."
+      ],
+      "speaker": "Vitor (sugestão)",
+      "seconds": 45,
+      "notes": "Se a banca perguntar 'por que não IA?': regras são explicáveis, testáveis e suficientes para a rede sintética; os limiares são fixos e ajustados para ela (é uma limitação que declaramos). Atualize os números se o detector mudar no issue #18.",
+      "source": "README.md · Detection rules; FaultDetector.java",
+      "visual": {}
+    },
+    {
+      "id": "banco",
+      "chapter": "Funcionamento",
+      "layout": "standard",
+      "title": "O banco garante que nada se duplica.",
+      "lead": "As regras de integridade estão no PostgreSQL, não só no código.",
+      "points": [
+        "Um incidente ativo por local (índice único).",
+        "Cada cliente entra uma vez por incidente (chave incidente + cliente).",
+        "Eventos e contatos com ID único: consumir duas vezes não duplica.",
+        "Linha do tempo: primeiro sinal, detecção, avisos, contatos, restabelecimento."
+      ],
+      "speaker": "Bernardo (sugestão)",
+      "seconds": 40,
+      "notes": "Mostre o diagrama ER de docs/database.md (issue #20) e uma consulta que prove o resultado, por exemplo incidentes por causa e tempo médio. Se a equipe decidir por SQL Server no issue #2, ajuste esta tela.",
+      "source": "README.md · Incident rules; V2__create_incident_tables.sql; issue #20",
+      "visual": {}
+    },
+    {
+      "id": "demo",
+      "chapter": "Demonstração",
+      "layout": "demo",
+      "title": "Agora é com a banca: escolham a falha.",
+      "lead": "Demonstração ao vivo no painel. Se a internet falhar, usamos o vídeo de backup.",
+      "points": [
+        "Simulador: a banca escolhe o tipo (fibra, energia, equipamento) e o local.",
+        "Incidentes: aparece com causa, área, clientes e linha do tempo.",
+        "Atendimento: buscar um cliente (ex.: CLI-00042) e ler a mensagem.",
+        "Métricas: tempo de detecção, falsos alarmes e acerto da causa."
+      ],
+      "speaker": "Alex + João (sugestão)",
+      "seconds": 150,
+      "notes": "Antes: painel aberto e logado, SIGNALX_AUTO_MASSIVE=false para a banca controlar. Um conduz o mouse (João), outro narra (Alex). Espere a detecção (< 10 s) e leia em voz alta a causa encontrada. Plano B: vídeo de backup do issue #23.",
+      "source": "README.md · Run it; issue #23",
+      "visual": {}
+    },
+    {
+      "id": "resultados",
+      "chapter": "Resultados",
+      "layout": "metrics",
+      "title": "Resultados medidos na nossa rede sintética.",
+      "lead": "Números da aba Métricas, comparados com a verdade publicada pelo simulador.",
+      "points": [
+        "~8,5 s: tempo de detecção (meta < 10 s)",
+        "0: falsos alarmes nos testes",
+        "100%: acerto da causa",
+        "3.072: clientes sintéticos"
+      ],
+      "speaker": "Davi (sugestão)",
+      "seconds": 35,
+      "notes": "Atualize estes números com a medição final da main antes do Demo Day. Diga como medimos: o incidente casa com a falha quando se sobrepõem no tempo e compartilham ≥ 50% dos clientes; tempo de detecção = abertura do incidente − início da falha.",
+      "source": "Aba Métricas; DemoMetrics.java; medição de 09/12",
+      "visual": {
+        "note": "Dados sintéticos. Medido na main em 09/12; atualizar antes da apresentação."
+      }
+    },
+    {
+      "id": "ia",
+      "chapter": "Transparência",
+      "layout": "closing",
+      "title": "Como usamos IA, e onde não usamos.",
+      "lead": "Preferimos mostrar tudo: a banca avalia melhor o que entende.",
+      "points": [
+        "No produto: Nenhuma IA. Detecção e causa são regras explicáveis.",
+        "No código: Agentes de IA (Claude Code, Codex) fizeram rascunhos; o Hugo revisou e o CI testou cada PR.",
+        "Na equipe: Mensagens viram issues e mural do hub com Claude, conferidas por uma pessoa.",
+        "Enunciado: Foi colado em um assistente para organizar requisitos, contra a orientação da organização. Declaramos isso."
+      ],
+      "speaker": "Hugo (sugestão)",
+      "seconds": 40,
+      "notes": "Fale com calma e sem se justificar demais. A interpretação do problema e as decisões apresentadas são da equipe. Detalhes em docs/ai-usage.md e na seção IA do hub. Cada pessoa completa onde usou IA na sua parte.",
+      "source": "docs/ai-usage.md (PR #26); hub /hub/#ia",
+      "visual": {
+        "question": "Dúvidas sobre o uso de IA?"
+      }
+    },
+    {
+      "id": "limites",
+      "chapter": "Equipe",
+      "layout": "standard",
+      "title": "Limites que conhecemos e próximos passos.",
+      "lead": "O MVP cumpre o fluxo completo; isto é o que faríamos a seguir.",
+      "points": [
+        "Estado da detecção em memória: reiniciar a API fecha incidentes abertos.",
+        "Limiares fixos, ajustados para a rede sintética, não para dados reais.",
+        "Sem SMS/WhatsApp real e sem papéis de usuário.",
+        "Próximos: mapa, previsão de restabelecimento e resumo por IA, opcionais."
+      ],
+      "speaker": "Bernardo (sugestão)",
+      "seconds": 30,
+      "notes": "Mostrar os limites passa confiança. Use a seção Limitations do README.",
+      "source": "README.md · Limitations",
+      "visual": {}
+    },
+    {
+      "id": "equipe",
+      "chapter": "Equipe",
+      "layout": "closing",
+      "title": "Equipe SignalX.",
+      "lead": "Cada estação do fluxo teve um dono.",
+      "points": [
+        "Alex: Simulador, roteiro e pitch",
+        "Vitor: Detector e regras",
+        "Davi: Incidentes e validação",
+        "Bernardo: Banco e documentação",
+        "João: Painel e design (Figma)",
+        "Hugo: Arquitetura, fila, CI e revisão"
+      ],
+      "speaker": "Todos",
+      "seconds": 20,
+      "notes": "Cada um diz o próprio nome e a sua parte em uma frase. Confirmem os papéis entre vocês antes do Demo Day.",
+      "source": "README.md · Repository map and owners",
+      "visual": {
+        "question": "Obrigado! Perguntas?"
+      }
+    }
+  ]
+}

@@ -2,6 +2,8 @@ package com.pemonition.hackathon.signalx.web;
 
 import com.pemonition.hackathon.signalx.contract.Contract.FaultCause;
 import com.pemonition.hackathon.signalx.incident.Messages;
+import com.pemonition.hackathon.signalx.incident.RestorationEstimator;
+import com.pemonition.hackathon.signalx.incident.RestorationEstimator.Estimate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -32,9 +34,11 @@ public class IncidentController {
             """;
 
     private final JdbcTemplate jdbc;
+    private final RestorationEstimator restoration;
 
-    public IncidentController(JdbcTemplate jdbc) {
+    public IncidentController(JdbcTemplate jdbc, RestorationEstimator restoration) {
         this.jdbc = jdbc;
+        this.restoration = restoration;
     }
 
     public record IncidentSummary(
@@ -46,8 +50,9 @@ public class IncidentController {
 
     public record AffectedCustomer(String customerId, String downReason, Instant linkedAt, Instant notifiedAt, Instant restoredAt) {}
 
+    /** {@code restoration} is only present while the incident is active. */
     public record IncidentDetail(IncidentSummary incident, List<TimelineEntry> timeline, List<AffectedCustomer> customers,
-                                 String customerMessage) {}
+                                 String customerMessage, Estimate restoration) {}
 
     @GetMapping
     public List<IncidentSummary> list(@RequestParam(defaultValue = "all") String status,
@@ -73,10 +78,12 @@ public class IncidentController {
                 (rs, i) -> new AffectedCustomer(rs.getString(1), rs.getString(2), instant(rs, "linked_at"),
                         instant(rs, "notified_at"), instant(rs, "restored_at")), id);
         var cause = FaultCause.valueOf(incident.cause());
-        var message = "ACTIVE".equals(incident.status())
+        var active = "ACTIVE".equals(incident.status());
+        var message = active
                 ? Messages.start(incident.code(), incident.areaNames(), cause)
                 : Messages.resolved(incident.code(), incident.areaNames());
-        return new IncidentDetail(incident, timeline, customers, message);
+        var estimate = active ? restoration.estimate(cause, incident.openedAt()) : null;
+        return new IncidentDetail(incident, timeline, customers, message, estimate);
     }
 
     static IncidentSummary summary(ResultSet rs, int row) throws SQLException {

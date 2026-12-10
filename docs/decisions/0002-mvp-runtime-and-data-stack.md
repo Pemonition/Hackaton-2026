@@ -1,8 +1,8 @@
 # ADR 0002: MVP runtime, queue and database
 
 - Date: 2026-12-09
-- Status: Proposed — the team confirms or changes it at the start of the 2026-12-09 class session (Issue #2).
-- Inputs: the team's own interpretation in the Day 02 daily minutes (Ata Dia 02) and Hugo's goal statement. The official challenge document was not processed by AI tools, per the organizer's instruction; the team checks this proposal against it.
+- Status: Accepted and implemented in PR #17 (merged 2026-12-09). The database engine (PostgreSQL vs SQL Server) is still open for team confirmation in Issue #2.
+- Inputs: the team's own interpretation in the Day 02 daily minutes (Ata Dia 02) and Hugo's goal statement. Correction (2026-12-09): an earlier version of this line said the official challenge document was not processed by AI tools. That was not accurate: the statement was pasted into an AI assistant to organize requirements (PR #16), against the organizer's instruction. See `docs/ai-usage.md`.
 
 ## Context
 

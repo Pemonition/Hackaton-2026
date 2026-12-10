@@ -163,8 +163,11 @@ public class FaultDetector {
 
     @Scheduled(fixedDelay = 2000, initialDelay = 5000)
     public synchronized void evaluate() {
+        evaluateAt(Instant.now());
+    }
+
+    synchronized void evaluateAt(Instant now) {
         if (!running) return;
-        var now = Instant.now();
         attachToActiveIncidents();
         openNewIncidents(now);
         classifyIsolated(now);
@@ -183,9 +186,7 @@ public class FaultDetector {
 
     private void openNewIncidents(Instant now) {
         var nodeIds = new LinkedHashSet<String>();
-        offline.forEach((customerId, state) -> {
-            if (state.incidentId == null) nodeIds.addAll(topology.containers(customerId));
-        });
+        offline.keySet().forEach(customerId -> nodeIds.addAll(topology.containers(customerId)));
         var candidates = new ArrayList<Candidate>();
         for (var nodeId : nodeIds) {
             var candidate = candidate(topology.node(nodeId), now);
@@ -193,8 +194,11 @@ public class FaultDetector {
         }
         candidates.sort(Comparator.comparingInt((Candidate c) -> c.node().customerIds().size()).reversed());
 
-        var claimed = new HashSet<String>();
+        var claimedByCause = new EnumMap<FaultCause, Set<String>>(FaultCause.class);
         for (var candidate : candidates) {
+            log.info("cand {} cause={} settled={} offline={}", candidate.node().id(), candidate.cause(),
+                    candidate.settled(), candidate.offlineIds().size());
+            var claimed = claimedByCause.computeIfAbsent(candidate.cause(), cause -> new HashSet<>());
             if (claimed.containsAll(candidate.offlineIds())) continue;
             if (candidate.unassigned().isEmpty() && candidate.children().isEmpty()) continue;
             var coveredByActive = incidents.active().stream().anyMatch(incident ->
@@ -202,6 +206,7 @@ public class FaultDetector {
                             || (candidate.node().type() != NodeType.AREA && incident.root().type() != NodeType.AREA
                             && topology.isTreeAncestorOrSelf(incident.root().id(), candidate.node().id())));
             if (coveredByActive) continue;
+            // A larger candidate may still absorb a smaller candidate of the same cause.
             claimed.addAll(candidate.offlineIds());
             if (!candidate.settled()) continue; // wait: a larger failure may still be arriving
 
@@ -230,7 +235,10 @@ public class FaultDetector {
             reasons.merge(state.reason, 1, Integer::sum);
             if (state.incidentId == null) unassigned.put(customerId, state.reason);
             if (first == null || state.since.isBefore(first)) first = state.since;
-            if (last == null || state.since.isAfter(last)) last = state.since;
+            if (state.incidentId == null && !state.isolated
+                    && (last == null || state.since.isAfter(last))) {
+                last = state.since;
+            }
         }
         var count = offlineIds.size();
         var ratio = (double) count / node.customerIds().size();
@@ -249,7 +257,7 @@ public class FaultDetector {
                 }
             }
         }
-        var settled = Duration.between(last, now).toSeconds() >= settings.settleSeconds();
+        var settled = last == null || Duration.between(last, now).toSeconds() >= settings.settleSeconds();
         return new Candidate(node, cause, settled, first, unassigned, children, offlineIds);
     }
 

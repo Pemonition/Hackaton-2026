@@ -74,7 +74,8 @@ flowchart LR
 ### Detection rules (`FaultDetector`)
 
 - Every 2 s, each topology node with offline customers is checked. It is a massive-failure candidate when
-  ≥ 4 customers are offline and they are ≥ 50% of the node (OLT/PON/CTO) or ≥ 40% of an area.
+  ≥ 4 non-isolated customers are offline and they are ≥ 50% of the node (OLT/PON/CTO) or ≥ 40% of an area.
+  Customers already classified as isolated do not affect candidate thresholds, probable cause, or incident membership.
 - Probable cause: an active equipment alarm on the node → **equipment failure**; otherwise the majority ONU
   reason: dying gasp → **power outage** (located by area), loss of signal → **fiber cut** (located in the
   OLT/PON/CTO tree).

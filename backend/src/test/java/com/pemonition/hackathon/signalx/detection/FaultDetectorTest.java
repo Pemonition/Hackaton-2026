@@ -122,13 +122,84 @@ class FaultDetectorTest {
         detector.evaluateAt(base.plusSeconds(21));
         assertEquals(48, isolatedCustomers.stream().filter(id -> detector.customerState(id).isolated()).count());
 
+        var newCustomers = pon.customerIds().stream()
+                .filter(id -> !firstCtoCustomers.contains(id) && !isolatedCustomers.contains(id))
+                .limit(48)
+                .toList();
         firstCtoCustomers.stream().skip(8)
                 .forEach(id -> down(detector, nextId, id, DownReason.LOS, base.plusSeconds(21)));
+        newCustomers.forEach(id -> down(detector, nextId, id, DownReason.LOS, base.plusSeconds(21)));
         detector.evaluateAt(base.plusSeconds(22));
+        assertEquals(1, active.size(), "the new outages must still settle before expanding the incident");
+
+        detector.evaluateAt(base.plusSeconds(26));
 
         assertEquals(1, active.size());
         assertEquals(pon.id(), active.getFirst().root().id());
         assertTrue(active.getFirst().members().size() >= 64);
+    }
+
+    @Test
+    void isolatedOutagesCannotHelpPonReachMassiveFailureThreshold() {
+        var harness = harness(defaultProperties());
+        var topology = harness.topology();
+        var detector = harness.detector();
+        var active = harness.active();
+        var base = Instant.parse("2026-12-09T12:00:00Z");
+        var nextId = new AtomicLong();
+        var pon = topology.node("PON-01-01");
+        var ctos = topology.nodes(Topology.NodeType.CTO).stream()
+                .filter(cto -> cto.parentId().equals(pon.id())).toList();
+        var isolatedCustomers = ctos.stream()
+                .flatMap(cto -> cto.customerIds().stream().limit(7))
+                .limit(56)
+                .toList();
+
+        isolatedCustomers.forEach(id -> down(detector, nextId, id, DownReason.LOS, base.minusSeconds(30)));
+        detector.evaluateAt(base);
+        assertTrue(active.isEmpty());
+        detector.evaluateAt(base.plusSeconds(21));
+        assertEquals(56, isolatedCustomers.stream().filter(id -> detector.customerState(id).isolated()).count());
+
+        var liveCustomers = ctos.stream().map(cto -> cto.customerIds().get(7)).toList();
+        liveCustomers.forEach(id -> down(detector, nextId, id, DownReason.LOS, base.plusSeconds(22)));
+        detector.evaluateAt(base.plusSeconds(26));
+
+        assertTrue(active.isEmpty(), "the eight live outages alone do not meet the PON ratio threshold");
+        assertTrue(liveCustomers.stream().noneMatch(id -> detector.customerState(id).isolated()));
+    }
+
+    @Test
+    void isolatedOutagesDoNotChangeCauseOrJoinANewIncident() {
+        var harness = harness(defaultProperties());
+        var topology = harness.topology();
+        var detector = harness.detector();
+        var active = harness.active();
+        var base = Instant.parse("2026-12-09T12:00:00Z");
+        var nextId = new AtomicLong();
+        var pon = topology.node("PON-01-01");
+        var ctos = topology.nodes(Topology.NodeType.CTO).stream()
+                .filter(cto -> cto.parentId().equals(pon.id())).toList();
+        var isolatedCustomers = ctos.stream()
+                .flatMap(cto -> cto.customerIds().stream().limit(8))
+                .limit(64)
+                .toList();
+
+        isolatedCustomers.forEach(id -> down(detector, nextId, id, DownReason.DYING_GASP, base.minusSeconds(30)));
+        detector.evaluateAt(base);
+        assertTrue(active.isEmpty());
+        detector.evaluateAt(base.plusSeconds(21));
+        assertEquals(64, isolatedCustomers.stream().filter(id -> detector.customerState(id).isolated()).count());
+
+        var liveCustomers = pon.customerIds().stream().filter(id -> !isolatedCustomers.contains(id)).limit(64).toList();
+        liveCustomers.forEach(id -> down(detector, nextId, id, DownReason.UNKNOWN, base.plusSeconds(22)));
+        detector.evaluateAt(base.plusSeconds(26));
+
+        assertEquals(1, active.size());
+        assertEquals(pon.id(), active.getFirst().root().id());
+        assertEquals(FaultCause.UNKNOWN, active.getFirst().cause());
+        assertEquals(new LinkedHashSet<>(liveCustomers), active.getFirst().members());
+        assertTrue(isolatedCustomers.stream().noneMatch(active.getFirst().members()::contains));
     }
 
     private static Harness harness(SignalxProperties properties) {

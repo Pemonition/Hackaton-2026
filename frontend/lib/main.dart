@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -6,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'api_client.dart';
 import 'panel/ops_shell.dart';
 import 'panel/widgets.dart';
+
+const _authRequestTimeout = Duration(seconds: 90);
 
 void main() => runApp(const SignalXApp());
 
@@ -138,36 +141,86 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   String? _token;
   Map<String, dynamic>? _user;
+  String? _restoreError;
+  bool _restoring = true;
 
-  void _signedIn(String token, Map<String, dynamic> user) {
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  /// Reuses the token saved before a reload; an expired or rejected token sends the user to sign-in.
+  Future<void> _restoreSession() async {
+    try {
+      final token = await SessionStore.readToken();
+      if (token != null) {
+        final user = await fetchProfile(token).timeout(_authRequestTimeout);
+        if (user != null) {
+          if (mounted) {
+            setState(() {
+              _token = token;
+              _user = user;
+            });
+          }
+          return;
+        }
+        await SessionStore.clear();
+      }
+    } on TimeoutException {
+      _restoreError =
+          'A validação da sessão demorou mais de 90 segundos. Entre novamente quando a API estiver disponível.';
+    } on Exception {
+      _restoreError =
+          'Não foi possível validar a sessão salva. Entre novamente quando a API estiver disponível.';
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  Future<void> _signedIn(String token, Map<String, dynamic> user) async {
+    await SessionStore.saveToken(token);
+    if (!mounted) return;
     setState(() {
       _token = token;
       _user = user;
     });
   }
 
-  void _signedOut() => setState(() {
-        _token = null;
-        _user = null;
-      });
+  Future<void> _signedOut() async {
+    await SessionStore.clear();
+    if (!mounted || _token == null) return;
+    setState(() {
+      _token = null;
+      _user = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_restoring) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     if (_token != null && _user != null) {
       return OpsShell(
-        api: ApiClient(_token!),
+        api: ApiClient(_token!, onUnauthorized: _signedOut),
         email: _user!['email'] as String? ?? '',
         onSignOut: _signedOut,
       );
     }
-    return SignInPage(onSignedIn: _signedIn);
+    return SignInPage(
+      onSignedIn: _signedIn,
+      initialError: _restoreError,
+    );
   }
 }
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({required this.onSignedIn, super.key});
+  const SignInPage({required this.onSignedIn, this.initialError, super.key});
 
-  final void Function(String token, Map<String, dynamic> user) onSignedIn;
+  final Future<void> Function(String token, Map<String, dynamic> user)
+      onSignedIn;
+  final String? initialError;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
@@ -180,6 +233,12 @@ class _SignInPageState extends State<SignInPage> {
   bool _register = false;
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _error = widget.initialError;
+  }
 
   @override
   void dispose() {
@@ -205,7 +264,12 @@ class _SignInPageState extends State<SignInPage> {
           Uri.parse('$apiBaseUrl/auth/register'),
           headers: {'Content-Type': 'application/json'},
           body: credentials,
-        );
+        ).timeout(_authRequestTimeout);
+        if (registration.statusCode == 409) {
+          throw Exception(
+            'Este e-mail já tem acesso. Volte para “Entrar” e faça login.',
+          );
+        }
         if (registration.statusCode != 201) {
           throw Exception(_messageFrom(registration));
         }
@@ -215,20 +279,23 @@ class _SignInPageState extends State<SignInPage> {
         Uri.parse('$apiBaseUrl/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: credentials,
-      );
+      ).timeout(_authRequestTimeout);
       if (response.statusCode != 200) {
         throw Exception(_messageFrom(response));
       }
       final token = jsonDecode(response.body)['accessToken'] as String;
-      final profile = await http.get(
-        Uri.parse('$apiBaseUrl/api/me'),
-        headers: {'Authorization': 'Bearer $token'},
-      );
-      if (profile.statusCode != 200) throw Exception('Não foi possível carregar o perfil.');
+      final profile = await fetchProfile(token).timeout(_authRequestTimeout);
+      if (profile == null) {
+        throw Exception('Não foi possível carregar o perfil.');
+      }
       if (mounted) {
-        widget.onSignedIn(
-          token,
-          jsonDecode(profile.body) as Map<String, dynamic>,
+        await widget.onSignedIn(token, profile);
+      }
+    } on TimeoutException {
+      if (mounted) {
+        setState(
+          () => _error =
+              'A API demorou mais de 90 segundos para responder. Tente novamente; a primeira chamada pode levar cerca de 1 minuto.',
         );
       }
     } on Exception catch (exception) {
@@ -337,6 +404,14 @@ class _SignInPageState extends State<SignInPage> {
                             ),
                           ),
                         ),
+                        if (_busy) ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Conectando à API. Na primeira chamada, o serviço pode levar cerca de 1 minuto para iniciar.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: mutedInk, fontSize: 12),
+                          ),
+                        ],
                         TextButton(
                           onPressed: _busy
                               ? null

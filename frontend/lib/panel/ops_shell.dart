@@ -26,6 +26,7 @@ class OpsShell extends StatefulWidget {
 
 class _OpsShellState extends State<OpsShell> {
   int _index = 0;
+  int _dashboardRevision = 0;
 
   static const _destinations = [
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Painel de Operação'),
@@ -36,12 +37,22 @@ class _OpsShellState extends State<OpsShell> {
   ];
 
   List<Widget> get _views => [
-        IncidentsView(api: widget.api),
+        IncidentsView(
+          key: ValueKey('dashboard-$_dashboardRevision'),
+          api: widget.api,
+        ),
         IncidentsView(api: widget.api, initialDetail: true),
         SupportView(api: widget.api),
         SimulatorView(api: widget.api),
         MetricsView(api: widget.api),
       ];
+
+  void _selectDestination(int index) {
+    setState(() {
+      _index = index;
+      if (index == 0) _dashboardRevision++;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +135,7 @@ class _OpsShellState extends State<OpsShell> {
           if (wide)
             _Sidebar(
               index: _index,
-              onSelect: (index) => setState(() => _index = index),
+              onSelect: _selectDestination,
             ),
           Expanded(
             child: IndexedStack(index: _index, children: _views),
@@ -136,7 +147,7 @@ class _OpsShellState extends State<OpsShell> {
           : NavigationBar(
               height: 66,
               selectedIndex: _index,
-              onDestinationSelected: (index) => setState(() => _index = index),
+              onDestinationSelected: _selectDestination,
               destinations: [
                 for (final destination in _destinations)
                   NavigationDestination(

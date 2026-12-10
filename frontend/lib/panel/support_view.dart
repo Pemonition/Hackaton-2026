@@ -217,6 +217,15 @@ class _SupportViewState extends State<SupportView> {
           )
         else if (_result != null)
           _ResultLayout(result: _result!, fetchedAt: _resultFetchedAt!)
+        else if (_searched && _error != null)
+          const PanelCard(
+            padding: EdgeInsets.all(24),
+            child: EmptyState(
+              title: 'Consulta não concluída',
+              detail: 'Confira o código do cliente e tente novamente.',
+              icon: Icons.error_outline,
+            ),
+          )
         else if (_searched && _error == null)
           const PanelCard(
             padding: EdgeInsets.all(24),

@@ -47,7 +47,8 @@ import java.util.UUID;
  *       the OLT/PON/CTO tree).</li>
  *   <li>The largest valid node wins; the decision waits until no new outage arrived under it for
  *       {@code settleSeconds}, so one fault opens one incident.</li>
- *   <li>Offline customers outside any candidate for {@code isolationSeconds} are isolated outages: no incident.</li>
+ *   <li>Offline customers outside any candidate for {@code isolationSeconds} are isolated outages: no incident,
+ *       and they are left out of later candidates (count, ratio, cause and members).</li>
  * </ul>
  */
 @Component
@@ -177,6 +178,7 @@ public class FaultDetector {
     private void attachToActiveIncidents() {
         for (var entry : offline.entrySet()) {
             var state = entry.getValue();
+            if (state.isolated) continue; // isolated outages stay individual tickets
             if (state.incidentId != null && incidents.active().stream().anyMatch(i -> i.id().equals(state.incidentId))) continue;
             state.incidentId = null;
             var incident = incidents.coveringIncident(entry.getKey(), state.reason);
@@ -230,13 +232,14 @@ public class FaultDetector {
         Instant last = null;
         for (var customerId : node.customerIds()) {
             var state = offline.get(customerId);
-            if (state == null) continue;
+            // Isolated outages are individual tickets: they never count towards a massive failure,
+            // never sway its probable cause and are never attached to the incident it opens.
+            if (state == null || state.isolated) continue;
             offlineIds.add(customerId);
             reasons.merge(state.reason, 1, Integer::sum);
             if (state.incidentId == null) unassigned.put(customerId, state.reason);
             if (first == null || state.since.isBefore(first)) first = state.since;
-            if (state.incidentId == null && !state.isolated
-                    && (last == null || state.since.isAfter(last))) {
+            if (state.incidentId == null && (last == null || state.since.isAfter(last))) {
                 last = state.since;
             }
         }

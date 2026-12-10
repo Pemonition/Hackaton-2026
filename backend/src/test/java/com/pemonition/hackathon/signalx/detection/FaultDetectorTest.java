@@ -107,28 +107,84 @@ class FaultDetectorTest {
         var firstCto = topology.node("CTO-01-01-01");
         var firstCtoCustomers = firstCto.customerIds();
         var pon = topology.node("PON-01-01");
+        var otherCtos = topology.nodes(Topology.NodeType.CTO).stream()
+                .filter(cto -> cto.parentId().equals(pon.id()) && !cto.id().equals(firstCto.id()))
+                .toList();
 
         firstCtoCustomers.stream().limit(8)
                 .forEach(id -> down(detector, nextId, id, DownReason.LOS, base.minusSeconds(10)));
         detector.evaluateAt(base);
         assertEquals(firstCto.id(), active.getFirst().root().id());
 
-        var isolatedCustomers = topology.nodes(Topology.NodeType.CTO).stream()
-                .filter(cto -> cto.parentId().equals(pon.id()) && !cto.id().equals(firstCto.id()))
-                .flatMap(cto -> cto.customerIds().stream().limit(7))
-                .limit(48)
-                .toList();
-        isolatedCustomers.forEach(id -> down(detector, nextId, id, DownReason.LOS, base.minusSeconds(30)));
+        var isolatedCustomers = otherCtos.stream().flatMap(cto -> cto.customerIds().stream().skip(9).limit(7)).toList();
+        isolate(detector, nextId, isolatedCustomers, DownReason.LOS, base.plusSeconds(1));
+        assertEquals(isolatedCustomers.size(),
+                isolatedCustomers.stream().filter(id -> detector.customerState(id).isolated()).count());
+
+        var faultCustomers = otherCtos.stream().flatMap(cto -> cto.customerIds().stream().limit(7)).toList();
+        faultCustomers.forEach(id -> down(detector, nextId, id, DownReason.LOS, base.plusSeconds(5)));
         detector.evaluateAt(base.plusSeconds(21));
-        assertEquals(48, isolatedCustomers.stream().filter(id -> detector.customerState(id).isolated()).count());
+        assertEquals(1, active.size(), "isolated drops must not push the PON over the threshold");
 
         firstCtoCustomers.stream().skip(8)
                 .forEach(id -> down(detector, nextId, id, DownReason.LOS, base.plusSeconds(21)));
         detector.evaluateAt(base.plusSeconds(22));
 
         assertEquals(1, active.size());
-        assertEquals(pon.id(), active.getFirst().root().id());
-        assertTrue(active.getFirst().members().size() >= 64);
+        var incident = active.getFirst();
+        assertEquals(pon.id(), incident.root().id());
+        assertEquals(firstCtoCustomers.size() + faultCustomers.size(), incident.members().size());
+        assertTrue(incident.members().size() >= 64);
+        assertTrue(isolatedCustomers.stream().noneMatch(incident.members()::contains));
+    }
+
+    @Test
+    void isolatedDropsDoNotPushANodeOverTheMassiveFailureThreshold() {
+        var harness = harness(defaultProperties());
+        var topology = harness.topology();
+        var detector = harness.detector();
+        var active = harness.active();
+        var base = Instant.parse("2026-12-09T12:00:00Z");
+        var nextId = new AtomicLong();
+        var cto = topology.node("CTO-01-01-01");
+        var isolatedCustomers = cto.customerIds().stream().limit(5).toList();
+        var recentCustomers = cto.customerIds().stream().skip(5).limit(4).toList();
+
+        isolate(detector, nextId, isolatedCustomers, DownReason.LOS, base);
+        recentCustomers.forEach(id -> down(detector, nextId, id, DownReason.LOS, base.plusSeconds(1)));
+        detector.evaluateAt(base.plusSeconds(5));
+        detector.evaluateAt(base.plusSeconds(10));
+
+        assertTrue(active.isEmpty(), "9 of 16 offline only reaches the CTO threshold when isolated drops count");
+        assertTrue(isolatedCustomers.stream().allMatch(id -> detector.customerState(id).isolated()));
+    }
+
+    @Test
+    void isolatedDropsDoNotChangeTheCauseNorJoinANewIncident() {
+        var harness = harness(defaultProperties());
+        var topology = harness.topology();
+        var detector = harness.detector();
+        var active = harness.active();
+        var base = Instant.parse("2026-12-09T12:00:00Z");
+        var nextId = new AtomicLong();
+        var area = topology.node(topology.node("CTO-01-01-01").areaId());
+        var areaCustomers = area.customerIds();
+        var isolatedCount = (int) Math.ceil(areaCustomers.size() * 0.55);
+        var isolatedCustomers = areaCustomers.subList(0, isolatedCount);
+        var powerCustomers = areaCustomers.subList(isolatedCount, areaCustomers.size());
+
+        isolate(detector, nextId, isolatedCustomers, DownReason.LOS, base);
+        powerCustomers.forEach(id -> down(detector, nextId, id, DownReason.DYING_GASP, base.plusSeconds(1)));
+        detector.evaluateAt(base.plusSeconds(5));
+        detector.evaluateAt(base.plusSeconds(7));
+
+        assertEquals(1, active.size());
+        var incident = active.getFirst();
+        assertEquals(area.id(), incident.root().id());
+        assertEquals(FaultCause.POWER_OUTAGE, incident.cause(),
+                "the isolated loss-of-signal majority must not turn the power outage into a fiber cut");
+        assertEquals(new LinkedHashSet<>(powerCustomers), incident.members());
+        assertTrue(isolatedCustomers.stream().allMatch(id -> detector.customerState(id).isolated()));
     }
 
     private static Harness harness(SignalxProperties properties) {
@@ -191,6 +247,15 @@ class FaultDetectorTest {
                              DownReason reason, Instant at) {
         detector.onEvent(new NetworkEvent(Contract.SCHEMA_VERSION, "test-" + eventIds.incrementAndGet(),
                 EventType.ONU_DOWN, customerId, null, reason, at));
+    }
+
+    /** Drops each customer on its own and lets the detector classify it as isolated before the next one. */
+    private static void isolate(FaultDetector detector, AtomicLong eventIds, List<String> customerIds,
+                                DownReason reason, Instant at) {
+        for (var customerId : customerIds) {
+            down(detector, eventIds, customerId, reason, at.minusSeconds(30));
+            detector.evaluateAt(at);
+        }
     }
 
     private static void alarm(FaultDetector detector, AtomicLong eventIds, String nodeId, Instant at) {

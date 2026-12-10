@@ -3,7 +3,8 @@ FROM debian:bookworm-slim AS flutter-build
 ARG API_BASE_URL=
 ARG FLUTTER_VERSION=3.50.2
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz \
+# Retries and resume (-C -) so an unstable connection does not break the build mid-download.
+RUN curl -fsSL --retry 8 --retry-all-errors --retry-delay 3 -C - "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz \
     && tar -xJf /tmp/flutter.tar.xz -C /opt \
     && rm /tmp/flutter.tar.xz
 RUN git config --global --add safe.directory /opt/flutter

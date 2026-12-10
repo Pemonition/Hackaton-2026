@@ -1,32 +1,37 @@
 {
-  "identity": "SignalX é o nome de trabalho do grupo; confirmar o nome final com toda a equipe.",
-  "intro": "Este é o espaço compartilhado para a história da equipe, o pitch, a apresentação e os links de entrega. Vamos substituir os campos provisórios somente por informações confirmadas pelo grupo.",
+  "identity": "SignalX (EQ7) · Desafio #8 Unifique. Solução: Red Signal Alert.",
+  "intro": "Detectamos falhas massivas numa rede de fibra simulada, juntamos todos os alarmes e contatos de uma falha num único incidente e avisamos os clientes afetados antes que eles liguem.",
   "sections": [
     {
       "eyebrow": "01 · A EQUIPE",
       "title": "Quem somos",
-      "body": "Adicionar aqui a apresentação da equipe, as contribuições e os acordos de trabalho confirmados. As responsabilidades individuais e a autoria dos slides ainda precisam de confirmação."
+      "body": "Hugo (arquitetura, fila, métricas, revisão), Vitor (detector e regras), Alex (simulador, API e pitch), Davi (incidentes e validação), João (painel Flutter) e Bernardo (banco, docs e deploy). Papéis da issue #8."
     },
     {
       "eyebrow": "02 · O DESAFIO",
-      "title": "A que estamos respondendo",
-      "body": "Adicionar o enunciado e a interpretação da equipe depois que o grupo os revisar e confirmar. Este starter não infere requisitos nem propõe uma solução de negócio."
+      "title": "O problema",
+      "body": "Uma falha física gera dezenas de sintomas: tempestade de chamados duplicados, equipes enviadas várias vezes para a mesma causa e diagnóstico lento por correlação manual de alarmes."
     },
     {
       "eyebrow": "03 · NOSSA ABORDAGEM",
-      "title": "Como estamos trabalhando",
-      "body": "Starter técnico atual: cliente Flutter e API Java/Spring. A equipe vai decidir o primeiro fluxo de demonstração, o modelo de dados, as plataformas e o comportamento do produto. Registrar as decisões antes de implementar."
+      "title": "Simular, enfileirar, correlacionar, notificar",
+      "body": "Simulador sintético reproduzível por semente → RabbitMQ → detector Java que separa quedas isoladas de falhas massivas e indica a causa provável → incidente único, avisos simulados e painel ao vivo."
     },
     {
       "eyebrow": "04 · O PRODUTO",
-      "title": "Uma prévia pronta para evoluir",
-      "body": "O link atual do produto abre uma prévia neutra do starter. Ela oferece acesso à conta e um espaço ainda vazio; ainda não é a solução do desafio. Adicionar aqui capturas aprovadas, etapas da demo e capacidades confirmadas."
+      "title": "1 incidente por falha massiva",
+      "body": "Painel com Incidentes (causa, área, clientes, linha do tempo), Atendimento (o cliente está num incidente? o que dizer), Simulador (a banca injeta a falha) e Métricas do Demo Day."
+    },
+    {
+      "eyebrow": "06 · TRANSPARÊNCIA",
+      "title": "Como usamos IA (e onde não usamos)",
+      "body": "No produto: nenhuma IA. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis. No desenvolvimento: agentes de IA (Claude Code, Codex) escreveram rascunhos de código e documentação; o Hugo revisou tudo, o CI testou cada PR e nada entrou na main sem revisão. Na coordenação: mensagens do grupo viram issues e o mural do hub com ajuda do Claude, conferidas por uma pessoa. Enunciado: a organização pediu para não processar o documento do desafio com IA; no dia 09/12 o enunciado foi colado em um assistente para organizar requisitos (PR #16). Declaramos isso abertamente; a interpretação e as decisões apresentadas são da equipe. Detalhes: docs/ai-usage.md e /hub/#ia."
     },
     {
       "eyebrow": "05 · ENTREGA",
-      "title": "Próximos passos",
-      "body": "Cada pessoa pode contribuir com um item pequeno e revisável pelo GitHub. Usar Jira e GitHub Issues para decisões e bloqueios. Manter o pitch alinhado ao que o produto realmente demonstra."
+      "title": "Rumo ao Demo Day (11/12)",
+      "body": "Bloqueios em andamento: detecção < 10 s com falhas sobrepostas (#18), semente 100% reproduzível (#19) e teste de não-duplicação (#22). Cada pessoa entrega por PR com a chave KAN do Jira."
     }
   ],
-  "notice": "Rascunho · Produto, interpretação do desafio, responsabilidades e plataformas finais dependem da confirmação da equipe."
+  "notice": "Conteúdo baseado no código da main, na auditoria #33 e no deck do Alex. Atualize por PR quando algo mudar."
 }

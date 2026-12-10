@@ -5,7 +5,7 @@
 x-signalx-image: &signalx-build
   context: .
   args:
-    API_BASE_URL: ${API_BASE_URL:-http://localhost:8080}
+    API_BASE_URL: ${API_BASE_URL:-}
 
 x-signalx-env: &signalx-env
   DB_CONNECTION_STRING: ${DB_CONNECTION_STRING:-jdbc:postgresql://db:5432/hackathon}
@@ -14,6 +14,8 @@ x-signalx-env: &signalx-env
   JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-this-before-deploying-123456}
   SIGNALX_QUEUE: rabbitmq
   SIGNALX_SEED: ${SIGNALX_SEED:-2026}
+  SIGNALX_DEMO_EMAIL: ${SIGNALX_DEMO_EMAIL:-}
+  SIGNALX_DEMO_PASSWORD: ${SIGNALX_DEMO_PASSWORD:-}
   RABBITMQ_HOST: rabbitmq
   RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-signalx}
   RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-signalx-local-only}
@@ -23,7 +25,7 @@ services:
     build: *signalx-build
     image: signalx-local:dev
     ports:
-      - "8080:8080"
+      - "${SIGNALX_PORT:-8080}:8080"
     environment:
       <<: *signalx-env
       PORT: "8080"
@@ -56,8 +58,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-signalx}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-signalx-local-only}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -71,7 +73,7 @@ services:
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:

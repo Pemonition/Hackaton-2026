@@ -22,8 +22,8 @@ The team-provided discussion includes a working incident-detection direction and
 
 ## Current boundaries
 
-- No product domain model or business rules are included.
-- The Flutter workspace modules are placeholders without data or product actions.
+- The MVP flow is implemented end to end (simulator → RabbitMQ → detector/incidents → Flutter panel); see README.md and docs/architecture.md for the current behavior.
+- The Flutter panel calls the origin that serves it unless `API_BASE_URL` is set at build time.
 - The Java API provides generic email/password registration, BCrypt password hashes, one-hour JWT bearer tokens, and one protected `/api/me` example.
 - Email delivery, email confirmation, password recovery, rate limiting, roles, token refresh/revocation, and external integrations are not configured. Local Flutter dev origins only are allowed by CORS.
 - Render Free and Neon Free are the current demo targets; confirm cold-start and quota behavior against the event schedule.

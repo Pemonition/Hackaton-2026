@@ -67,23 +67,24 @@
 <body>
   <header class="shell topbar">
     <a class="brand" href="#top" aria-label="SignalX home"><span class="brand-mark">S</span><span>SIGNAL<span style="color:var(--cyan)">X</span></span></a>
-    <nav aria-label="Navegação principal"><a href="#story">Nossa história</a><a href="#approach">Como fazemos</a><a href="#links">Links do projeto</a></nav>
+    <nav aria-label="Navegação principal"><a href="#story">Nossa história</a><a href="#approach">Como fazemos</a><a href="./slides.html">Apresentação</a><a href="#links">Links do projeto</a></nav>
   </header>
   <main id="top" class="shell">
     <section class="hero" aria-labelledby="page-title">
       <div>
-        <span class="pill"><span class="dot"></span> Espaço da equipe · rascunho colaborativo</span>
+        <span class="pill"><span class="dot"></span> Espaço da equipe · pitch e apresentação</span>
         <p class="kicker" style="margin-top:24px">Hackathon 2026 · pitch e apresentação</p>
         <h1 id="page-title"><span class="gradient">SignalX</span></h1>
         <p class="lead" data-editable="intro"></p>
       </div>
-      <aside class="hero-card"><strong>Identidade em validação</strong><p data-editable="identity"></p></aside>
+      <aside class="hero-card"><strong>Equipe e desafio</strong><p data-editable="identity"></p></aside>
     </section>
 
     <div class="toolbar" role="toolbar" aria-label="Pitch editing tools">
       <button id="edit-toggle" class="primary" type="button">Editar rascunho local</button>
       <button id="save-draft" type="button" class="hidden">Salvar neste dispositivo</button>
       <button id="reset-draft" type="button" class="hidden">Descartar rascunho local</button>
+      <a class="button-link" href="./slides.html">Abrir apresentação</a>
       <button id="export-html" type="button">Baixar HTML</button>
       <button id="print-page" type="button">Imprimir / salvar PDF</button>
       <a id="source-link" class="button-link" href="https://github.com/Pemonition/Hackaton-2026/edit/main/pitch/content.json" target="_blank" rel="noreferrer">Editar versão compartilhada no GitHub</a>
@@ -91,37 +92,36 @@
     </div>
 
     <p id="notice" class="status" data-editable="notice"></p>
-    <div id="story" class="section-head"><h2>Nossa história</h2><span>Adicionar somente informações confirmadas pela equipe</span></div>
+    <div id="story" class="section-head"><h2>Nossa história</h2><span>Mesma base dos slides</span></div>
     <div id="sections" class="grid" aria-live="polite"></div>
 
-    <div id="approach" class="section-head"><h2>Como trabalhamos</h2><span>Starter técnico atual, ainda sem escopo final do produto</span></div>
+    <div id="approach" class="section-head"><h2>Como trabalhamos</h2><span>Stack do MVP na main</span></div>
     <div class="grid">
-      <article class="card"><span class="eyebrow">CLIENTE</span><h3>Flutter</h3><p>Starter com prévia web responsiva. As plataformas da primeira versão ainda precisam de decisão da equipe na Issue #6 do GitHub.</p></article>
-      <article class="card"><span class="eyebrow">API</span><h3>Java · Spring Boot</h3><p>Starter de API autenticada. Os endpoints do produto e as regras de domínio aguardam a confirmação do fluxo de demo.</p></article>
-      <article class="card"><span class="eyebrow">DADOS</span><h3>Prévia PostgreSQL</h3><p>O starter hospedado usa PostgreSQL no Neon. Confirmar a escolha final do banco na Issue #2 antes de definir o domínio.</p></article>
-      <article class="card"><span class="eyebrow">ENTREGA</span><h3>GitHub → Render</h3><p>A branch main do repositório publica a prévia compartilhada. As mudanças entram por pull request para que a equipe acompanhe o progresso.</p></article>
+      <article class="card"><span class="eyebrow">PAINEL</span><h3>Flutter web</h3><p>Incidentes, Atendimento, Simulador e Métricas, abrindo de qualquer aparelho da rede.</p></article>
+      <article class="card"><span class="eyebrow">BACKEND</span><h3>Java 25 · Spring Boot</h3><p>Simulador, detector, incidentes e API REST na mesma imagem, com papéis diferentes, conversando só pela fila.</p></article>
+      <article class="card"><span class="eyebrow">DADOS E FILA</span><h3>PostgreSQL · RabbitMQ</h3><p>Migrações Flyway e índices únicos garantem um incidente por local e cliente vinculado uma única vez.</p></article>
+      <article class="card"><span class="eyebrow">ENTREGA</span><h3>Docker Compose → Render</h3><p><code>docker compose up --build</code> sobe tudo. Mudanças entram por pull request com CI; a main publica o preview.</p></article>
     </div>
 
-    <div class="section-head"><h2>Primeiras contribuições</h2><span>Cada pessoa pode escolher uma frente e registrar o resultado no board</span></div>
+    <div class="section-head"><h2>Tarefas até o Demo Day</h2><span>Detalhes, comandos e critério de pronto no hub</span></div>
     <div class="grid">
-      <article class="card"><span class="eyebrow">TELAS · FLUTTER</span><h3>Mostrar o fluxo atual</h3><p>Compartilhar uma captura ou sequência das telas em andamento e listar quais dados ou ações precisam da API. Não precisa inventar o fluxo do desafio.</p></article>
-      <article class="card"><span class="eyebrow">API · JAVA</span><h3>Preparar a integração</h3><p>Revisar os endpoints atuais e anotar uma proposta de contrato Flutter–Java depois que a equipe escolher o primeiro fluxo de demo. Acompanhar na <a href="https://github.com/Pemonition/Hackaton-2026/issues/1">Issue #1</a>.</p></article>
-      <article class="card"><span class="eyebrow">SPRINT · EVIDÊNCIAS</span><h3>Reunir o material de hoje</h3><p>Encontrar o modelo DOCX, registrar dados reais da Daily e juntar evidências com data/hora para os PDFs. Acompanhar na <a href="https://github.com/Pemonition/Hackaton-2026/issues/9">Issue #9</a>.</p></article>
-      <article class="card"><span class="eyebrow">PITCH · EQUIPE</span><h3>Confirmar a história e os papéis</h3><p>Escolher quem prepara os slides quando o grupo decidir, validar a divisão de responsabilidades e preencher apenas fatos confirmados. Acompanhar na <a href="https://github.com/Pemonition/Hackaton-2026/issues/8">Issue #8</a>.</p></article>
+      <article class="card"><span class="eyebrow">DETECTOR · VITOR</span><h3>Detecção &lt; 10 s</h3><p>Falhas sobrepostas ainda passam da meta. <a href="https://github.com/Pemonition/Hackaton-2026/issues/18">Issue #18</a> · KAN-22.</p></article>
+      <article class="card"><span class="eyebrow">SIMULADOR E PITCH · ALEX</span><h3>Semente e roteiro</h3><p>Reprodutibilidade por semente e roteiro do demo com vídeo de backup. <a href="https://github.com/Pemonition/Hackaton-2026/issues/19">#19</a> · <a href="https://github.com/Pemonition/Hackaton-2026/issues/23">#23</a>.</p></article>
+      <article class="card"><span class="eyebrow">INCIDENTES · DAVI</span><h3>Zero duplicados</h3><p>Validar no banco e com teste automático que não há incidente nem cliente duplicado. <a href="https://github.com/Pemonition/Hackaton-2026/issues/22">Issue #22</a>.</p></article>
+      <article class="card"><span class="eyebrow">PAINEL E BANCO · JOÃO E BERNARDO</span><h3>Figma, sessão e ER</h3><p>Aplicar o Figma (<a href="https://github.com/Pemonition/Hackaton-2026/issues/21">#21</a>), manter a sessão no F5 (<a href="https://github.com/Pemonition/Hackaton-2026/issues/28">#28</a>) e documentar o banco (<a href="https://github.com/Pemonition/Hackaton-2026/issues/20">#20</a>).</p></article>
     </div>
 
-    <div id="links" class="section-head"><h2>Links do projeto</h2><span>Um link para nossa história, outro para o produto</span></div>
+    <div id="links" class="section-head"><h2>Links do projeto</h2><span>Apresentação, produto, hub, código e quadro</span></div>
     <div class="links">
-      <a class="link-card" href="https://hackathon-2026-api.onrender.com/" target="_blank" rel="noreferrer"><strong>Abrir prévia do produto</strong><p>Cliente Flutter web e starter da API Java. As funcionalidades do produto ainda estão sendo definidas.</p></a>
-      <a class="link-card" href="https://github.com/Pemonition/Hackaton-2026" target="_blank" rel="noreferrer"><strong>Repositório</strong><p>Código-fonte, pull requests, CI e conteúdo compartilhado do pitch.</p></a>
-      <a class="link-card" href="https://github.com/Pemonition/Hackaton-2026/issues" target="_blank" rel="noreferrer"><strong>Decisões e tarefas</strong><p>Perguntas em aberto, tarefas e confirmação de responsáveis.</p></a>
-      <a class="link-card" href="https://reghash.atlassian.net/jira/software/projects/SIGX/boards/34" target="_blank" rel="noreferrer"><strong>Quadro da equipe</strong><p>Kanban SignalX no Jira para acompanhar o progresso.</p></a>
-      <a class="link-card" href="https://reghash.atlassian.net/browse/SIGX-1" target="_blank" rel="noreferrer"><strong>Integração GitHub pendente</strong><p>Acompanhar a configuração da app por um administrador do site.</p></a>
-      <a class="link-card" href="https://github.com/Pemonition/Hackaton-2026/issues/8" target="_blank" rel="noreferrer"><strong>Responsabilidades da equipe</strong><p>Confirmar a divisão de papéis e a autoria do pitch com o grupo.</p></a>
-      <a class="link-card" href="https://github.com/Pemonition/Hackaton-2026/issues/9" target="_blank" rel="noreferrer"><strong>Entregas da Sprint e Daily</strong><p>Reunir modelo, informações reais e evidências para os PDFs.</p></a>
+      <a class="link-card" href="./slides.html"><strong>Apresentação (slides)</strong><p>Gerada a partir de pitch/slides.json: tela cheia, notas, PDF e HTML.</p></a>
+      <a class="link-card" href="https://hackathon-2026-api.onrender.com/" target="_blank" rel="noreferrer"><strong>Produto (demo)</strong><p>Painel Flutter e API. O primeiro acesso pode levar ~1 min para acordar.</p></a>
+      <a class="link-card" href="https://hackathon-2026-api.onrender.com/hub/" target="_blank" rel="noreferrer"><strong>Hub do time</strong><p>Tarefa, comandos e critério de pronto de cada pessoa.</p></a>
+      <a class="link-card" href="https://github.com/Pemonition/Hackaton-2026" target="_blank" rel="noreferrer"><strong>Repositório</strong><p>Código-fonte, pull requests, CI e conteúdo do pitch.</p></a>
+      <a class="link-card" href="https://signalx-hackathon.atlassian.net/jira/software/projects/KAN/boards/2" target="_blank" rel="noreferrer"><strong>Quadro no Jira</strong><p>Board KAN integrado ao GitHub: PRs com a chave KAN aparecem no card.</p></a>
+      <a class="link-card" href="https://github.com/Pemonition/Hackaton-2026/issues/33" target="_blank" rel="noreferrer"><strong>Auditoria vs desafio</strong><p>O que falta para o Demo Day, por ordem de risco.</p></a>
     </div>
 
-    <p class="source-note"><strong>Como editar em equipe:</strong> use “Editar versão compartilhada no GitHub” para alterar <code>pitch/content.json</code>. Salve em uma branch e abra um pull request; depois da revisão e do merge, o Render publica a página compartilhada. “Editar rascunho local” permite experimentar textos neste dispositivo e baixar um HTML independente.</p>
+    <p class="source-note"><strong>Como editar em equipe:</strong> use “Editar versão compartilhada no GitHub” para alterar <code>pitch/content.json</code> (esta página) ou <code>pitch/slides.json</code> (a apresentação). Salve em uma branch e abra um pull request; depois da revisão e do merge, o Render publica a página compartilhada. “Editar rascunho local” permite experimentar textos neste dispositivo e baixar um HTML independente.</p>
   </main>
   <footer class="shell"><span>SignalX · Hackathon 2026 · Rascunho da equipe</span></footer>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>SignalX · Apresentação</title>
+  <meta name="description" content="Apresentação da equipe SignalX gerada a partir de pitch/slides.json.">
+  <style>
+    :root { --bg:#0b1120; --navy:#0f172a; --paper:#f1f5f9; --ink:#0f172a; --muted:#475569; --red:#dc2626; --blue:#0284c7; --line:#e2e8f0; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; height:100%; background:var(--bg); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .viewport { position:fixed; inset:0 0 56px 0; display:grid; place-items:center; overflow:hidden; }
+    .deck { position:relative; width:1280px; height:720px; transform-origin:center center; }
+    .slide { position:absolute; inset:0; display:none; padding:64px 80px 56px; background:var(--paper); color:var(--ink); border-radius:6px; box-shadow:0 30px 80px #0008; overflow:hidden; }
+    .slide.active { display:flex; flex-direction:column; justify-content:center; padding-bottom:80px; }
+    .slide.dark { background:var(--navy); color:#fff; }
+    .kicker { color:var(--red); font-size:15px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    .slide h1 { font-size:88px; line-height:1; margin:18px 0 22px; letter-spacing:-.03em; }
+    .slide h2 { font-size:46px; margin:10px 0 36px; letter-spacing:-.02em; }
+    .subtitle { font-size:26px; line-height:1.45; max-width:860px; color:#cbd5e1; margin:0; }
+    .rule { width:64px; height:4px; background:var(--red); margin-top:30px; }
+    .center { justify-content:center; }
+    .cards { display:grid; gap:20px; grid-template-columns:repeat(var(--cols,3),1fr); }
+    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px 26px; }
+    .card strong { display:block; font-size:22px; margin-bottom:8px; }
+    .card p { margin:0; font-size:18px; line-height:1.45; color:var(--muted); }
+    .split { display:grid; grid-template-columns:1fr 1px 1fr; gap:48px; }
+    .split .sep { background:#cbd5e1; }
+    .split h3 { margin:0 0 18px; font-size:17px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+    .split .right h3 { color:var(--red); }
+    ul { margin:0; padding:0; list-style:none; }
+    li { font-size:21px; line-height:1.4; margin-bottom:16px; padding-left:22px; position:relative; }
+    li::before { content:""; position:absolute; left:0; top:11px; width:8px; height:8px; border-radius:50%; background:var(--blue); }
+    .right li::before { background:var(--red); }
+    .bullets li { font-size:22px; }
+    .bullets li b { color:var(--ink); }
+    .stat { text-align:center; }
+    .stat .value { font-size:150px; font-weight:900; color:var(--red); line-height:1; letter-spacing:-.04em; }
+    .stat .label { font-size:30px; font-weight:700; margin-top:18px; }
+    .stat .caption, .caption { font-size:19px; color:var(--muted); margin-top:12px; }
+    .steps { display:grid; grid-template-columns:repeat(var(--cols,4),1fr); gap:18px; align-items:stretch; }
+    .step { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; position:relative; }
+    .step .n { color:var(--red); font-weight:800; font-size:15px; }
+    .step strong { display:block; font-size:23px; margin:8px 0; }
+    .step p { margin:0; font-size:17px; line-height:1.45; color:var(--muted); }
+    .stats { display:grid; grid-template-columns:repeat(var(--cols,4),1fr); gap:24px; text-align:center; margin-top:20px; }
+    .stats .value { font-size:64px; font-weight:900; color:var(--red); }
+    .stats .value.alt { color:var(--blue); }
+    .stats .label { font-size:19px; font-weight:700; }
+    .foot { position:absolute; left:80px; right:80px; bottom:22px; display:flex; justify-content:space-between; font-size:13px; color:#94a3b8; }
+    .notes { position:fixed; left:0; right:0; bottom:56px; max-height:28vh; overflow:auto; padding:14px 22px; background:#111827f2; color:#e5e7eb; font-size:16px; border-top:1px solid #374151; }
+    .bar { position:fixed; left:0; right:0; bottom:0; height:56px; display:flex; align-items:center; gap:8px; padding:0 14px; background:#020617; color:#cbd5e1; font-size:14px; }
+    .bar button, .bar a { height:36px; padding:0 12px; border:1px solid #334155; border-radius:8px; background:#0f172a; color:#e2e8f0; font:inherit; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+    .bar button:hover, .bar a:hover { border-color:#38bdf8; }
+    .bar .count { margin:0 8px; min-width:60px; text-align:center; }
+    .bar .spacer { flex:1; }
+    .progress { position:fixed; left:0; bottom:56px; height:3px; background:var(--red); transition:width .2s; }
+    .hidden { display:none !important; }
+    @media print {
+      @page { size:1280px 720px; margin:0; }
+      html,body { background:#fff; height:auto; }
+      .viewport { position:static; display:block; }
+      .deck { width:1280px; height:auto; transform:none !important; }
+      .slide { position:relative; display:flex !important; flex-direction:column; justify-content:center; padding-bottom:80px; width:1280px; height:720px; border-radius:0; box-shadow:none; page-break-after:always; break-after:page; }
+      .bar,.notes,.progress { display:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport"><div class="deck" id="deck" aria-live="polite"></div></div>
+  <div class="progress" id="progress"></div>
+  <div class="notes hidden" id="notes"></div>
+  <div class="bar" role="toolbar" aria-label="Controles da apresentação">
+    <button id="prev" type="button" aria-label="Slide anterior">←</button>
+    <span class="count" id="count"></span>
+    <button id="next" type="button" aria-label="Próximo slide">→</button>
+    <button id="full" type="button">Tela cheia (F)</button>
+    <button id="toggle-notes" type="button">Notas (N)</button>
+    <span class="spacer"></span>
+    <button id="print" type="button">Salvar PDF</button>
+    <button id="export" type="button">Baixar HTML</button>
+    <a id="edit" href="https://github.com/Pemonition/Hackaton-2026/edit/main/pitch/slides.json" target="_blank" rel="noreferrer">Editar slides no GitHub</a>
+    <a href="./index.html">Pitch</a>
+  </div>
+  <script id="embedded" type="application/json"></script>
+  <script>
+    const deck = document.getElementById('deck');
+    let data, slides = [], index = 0;
+
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const list = (items, cls = '') => `<ul class="${cls}">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
+
+    const renderers = {
+      title: s => `<div class="center" style="display:flex;flex-direction:column;height:100%;justify-content:center">
+          <span class="kicker">${esc(s.kicker)}</span><h1>${esc(s.title)}</h1>
+          <p class="subtitle">${esc(s.subtitle)}</p><div class="rule"></div></div>`,
+      cards: s => `<span class="kicker">${esc(s.kicker)}</span><h2>${esc(s.title)}</h2>
+          <div class="cards" style="--cols:${s.cards.length === 4 ? 2 : 3}">${s.cards.map(([t, b]) => `<div class="card"><strong>${esc(t)}</strong><p>${esc(b)}</p></div>`).join('')}</div>`,
+      split: s => `<span class="kicker">${esc(s.kicker)}</span><h2>${esc(s.title)}</h2>
+          <div class="split"><div><h3>${esc(s.left.label)}</h3>${list(s.left.items)}</div><div class="sep"></div>
+          <div class="right"><h3>${esc(s.right.label)}</h3>${list(s.right.items)}</div></div>`,
+      stat: s => `<span class="kicker">${esc(s.kicker)}</span>
+          <div class="stat" style="margin:auto"><div class="value">${esc(s.value)}</div><div class="label">${esc(s.label)}</div><div class="caption">${esc(s.caption)}</div></div>`,
+      steps: s => `<span class="kicker">${esc(s.kicker)}</span><h2>${esc(s.title)}</h2>
+          <div class="steps" style="--cols:${s.steps.length}">${s.steps.map(([t, b], i) => `<div class="step"><span class="n">${String(i + 1).padStart(2, '0')}</span><strong>${esc(t)}</strong><p>${esc(b)}</p></div>`).join('')}</div>`,
+      bullets: s => `<span class="kicker">${esc(s.kicker)}</span><h2>${esc(s.title)}</h2>
+          <ul class="bullets">${s.items.map(([t, b]) => `<li><b>${esc(t)}:</b> ${esc(b)}</li>`).join('')}</ul>`,
+      stats: s => `<span class="kicker">${esc(s.kicker)}</span><h2>${esc(s.title)}</h2>
+          <div class="stats" style="--cols:${s.stats.length}">${s.stats.map(([v, l], i) => `<div><div class="value${i % 2 ? ' alt' : ''}">${esc(v)}</div><div class="label">${esc(l)}</div></div>`).join('')}</div>
+          ${s.caption ? `<p class="caption" style="text-align:center;margin-top:40px">${esc(s.caption)}</p>` : ''}`
+    };
+
+    function build() {
+      document.title = data.title || document.title;
+      deck.innerHTML = data.slides.map((s, i) => {
+        const render = renderers[s.type] || renderers.bullets;
+        const dark = s.type === 'title' ? ' dark' : '';
+        return `<section class="slide${dark}" data-i="${i}">${render(s)}
+          <div class="foot"><span>${esc(data.footer)}</span><span>${i + 1} / ${data.slides.length}</span></div></section>`;
+      }).join('');
+      slides = [...deck.querySelectorAll('.slide')];
+      const fromHash = parseInt(location.hash.replace('#', ''), 10);
+      go(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+    }
+
+    function go(i) {
+      index = Math.max(0, Math.min(slides.length - 1, i));
+      slides.forEach((s, n) => s.classList.toggle('active', n === index));
+      document.getElementById('count').textContent = `${index + 1} / ${slides.length}`;
+      document.getElementById('progress').style.width = `${((index + 1) / slides.length) * 100}%`;
+      document.getElementById('notes').textContent = data.slides[index].notes || 'Sem notas.';
+      history.replaceState(null, '', `#${index + 1}`);
+    }
+
+    function fit() {
+      const vp = document.querySelector('.viewport').getBoundingClientRect();
+      deck.style.transform = `scale(${Math.min(vp.width / 1320, vp.height / 750)})`;
+    }
+
+    function exportHtml() {
+      const copy = document.documentElement.cloneNode(true);
+      copy.querySelector('#deck').innerHTML = '';
+      copy.querySelector('#embedded').textContent = JSON.stringify(data);
+      copy.querySelector('#edit')?.remove();
+      const blob = new Blob(['<!doctype html>\n' + copy.outerHTML], {type:'text/html;charset=utf-8'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'signalx-apresentacao.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById('prev').onclick = () => go(index - 1);
+    document.getElementById('next').onclick = () => go(index + 1);
+    document.getElementById('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    document.getElementById('toggle-notes').onclick = () => document.getElementById('notes').classList.toggle('hidden');
+    document.getElementById('print').onclick = () => window.print();
+    document.getElementById('export').onclick = exportHtml;
+    document.addEventListener('keydown', e => {
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(index + 1); }
+      if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(index - 1); }
+      if (e.key === 'Home') go(0);
+      if (e.key === 'End') go(slides.length - 1);
+      if (e.key.toLowerCase() === 'f') document.getElementById('full').click();
+      if (e.key.toLowerCase() === 'n') document.getElementById('toggle-notes').click();
+    });
+    window.addEventListener('resize', fit);
+    window.addEventListener('hashchange', () => { const n = parseInt(location.hash.replace('#', ''), 10); if (Number.isFinite(n) && n - 1 !== index) go(n - 1); });
+
+    (async () => {
+      const embedded = document.getElementById('embedded').textContent.trim();
+      try {
+        data = embedded ? JSON.parse(embedded) : await (await fetch('./slides.json', {cache:'no-store'})).json();
+      } catch {
+        deck.innerHTML = '<section class="slide active"><h2>Não foi possível carregar slides.json</h2></section>';
+        return;
+      }
+      build(); fit();
+    })();
+  </script>
+</body>
+</html>

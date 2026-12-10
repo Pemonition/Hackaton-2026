@@ -28,6 +28,10 @@
       "https://hackathon-2026-api.onrender.com/"
     ],
     [
+      "Apresentação (slides)",
+      "https://hackathon-2026-api.onrender.com/pitch/slides.html"
+    ],
+    [
       "Pitch",
       "https://hackathon-2026-api.onrender.com/pitch/index.html"
     ],
@@ -403,16 +407,30 @@
       "summary": "PRs aguardando revisão do time: #26 (uso de IA), #27 (apresentação + vídeos no hub), #32 (docs atualizados).",
       "who": "Todos",
       "action": "Revisores marcados no GitHub: aprovar ou comentar até o início da aula."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Hugo",
+      "summary": "Decidido: transparência total sobre o uso de IA, com um slide na apresentação final.",
+      "who": "Todos",
+      "action": "Cada um completa em docs/ai-usage.md onde usou IA (ferramenta e para quê)."
+    },
+    {
+      "date": "2026-12-09",
+      "source": "GitHub",
+      "summary": "Pergunta do banco: seguimos com PostgreSQL ou SQL Server é obrigatório?",
+      "who": "Vitor, Bernardo",
+      "action": "Responder no issue #2 no início da aula."
     }
   ],
   "ai": {
     "product": [
       "Nenhuma IA roda dentro do SignalX. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis (FaultDetector), ajustadas para a rede sintética.",
-      "Resumo por IA, previsão de restabelecimento e mapa são extras opcionais e ainda não foram feitos."
+      "Previsão de restabelecimento já existe e não usa IA (mediana dos incidentes resolvidos da mesma causa). Resumo por IA e mapa são extras opcionais ainda não feitos."
     ],
     "development": [
-      "Claude Code (Anthropic) foi usado como par de programação: gerou rascunhos de código e documentação que o Hugo revisou antes do commit.",
-      "Todo commit com ajuda de IA leva a linha Co-Authored-By: Claude. A contagem ao lado é lida ao vivo do GitHub.",
+      "Agentes de IA (Claude Code; Codex no início) operados pelo Hugo escreveram rascunhos da maior parte do código e da documentação; o Hugo revisou cada mudança.",
+      "Desde 09/12 os commits com ajuda de IA levam a linha Co-Authored-By: Claude (os anteriores não têm a marca). A contagem é lida ao vivo do GitHub.",
       "Cada mudança passa por CI (build Java, análise e build Flutter, build Docker) e por revisão humana antes do merge."
     ],
     "coordination": [
@@ -420,6 +438,7 @@
       "Guia do time, rascunhos de mensagens, vídeo explicativo (HyperFrames) e o primeiro conceito de logo (Canva) foram feitos com apoio de IA."
     ],
     "rules": [
+      "Enunciado: a organização pediu para não processar o documento do desafio com IA. Em 09/12 ele foi colado em um assistente para organizar requisitos (PR #16); declaramos isso e, desde então, não usamos o texto do desafio como entrada de IA.",
       "Humano decide e revisa: a IA propõe, o time confirma, o Hugo faz o merge.",
       "Só dados sintéticos. Nenhuma conversa bruta, dado pessoal, senha ou chave vai para o repositório ou para este hub.",
       "Usou IA na sua parte? Diga no PR (ferramenta e para quê) para entrar aqui."

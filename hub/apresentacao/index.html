@@ -33,6 +33,7 @@
 
 .video-launch{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.video-launch button{padding:11px 16px;border-radius:4px;font-size:14px}.cover .video-launch{grid-column:1/-1}#video-dialog{width:min(1280px,96vw);max-width:96vw}#video-el{display:block;width:100%;max-height:74svh;background:#000;border-radius:6px}@media print{.video-launch{display:none!important}}
 [data-mode=official] .toolbar{display:none}[data-mode=official] .slide{min-height:calc(100svh - 78px)}
+.appendix-links{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:28px;opacity:.28;font-size:11px;color:var(--muted);transition:opacity .2s}.appendix-links:hover,.appendix-links:focus-within{opacity:1}.appendix-links button{padding:4px 6px;font-size:11px;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}#appendix-dialog{width:min(1180px,96vw);max-width:96vw}#appendix-dialog h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(28px,3vw,42px);letter-spacing:-1px;margin:6px 0 10px}#appendix-dialog .lead{font-size:18px;color:var(--muted);line-height:1.45}#appendix-dialog .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#appendix-dialog .metric strong{font-size:clamp(26px,2.6vw,36px);line-height:1.1;letter-spacing:-1px}#appendix-dialog .metric span{font-size:14px}#appendix-dialog .slide-eyebrow{margin-top:-30px}@media(max-width:700px){#appendix-dialog .metric-grid{grid-template-columns:1fr}}.appendix-notes{white-space:pre-line;font-size:14px;line-height:1.6}@media print{.appendix-links{display:none!important}}
 
 .brand-mark{padding:0;background:transparent}.brand-mark svg,.brand-mark img{display:block;width:100%;height:100%;border-radius:7px}.cover-logo{display:block;height:clamp(120px,16vh,190px);width:auto;border-radius:16px;margin-bottom:22px;box-shadow:0 18px 50px #0d1b2a40}</style>
 </head>
@@ -77,6 +78,7 @@
   <dialog id="outline" aria-labelledby="outline-title"><div class="dialog-heading"><div><span class="eyebrow">TEAM VIEW</span><h2 id="outline-title">Presentation outline</h2></div><button data-close="outline" aria-label="Close outline">×</button></div><p id="total-time" class="muted"></p><ol id="outline-list"></ol><p class="muted">Speaker names follow the team script.</p></dialog>
   <dialog id="options" aria-labelledby="options-title"><div class="dialog-heading"><h2 id="options-title">Present and share</h2><button data-close="options" aria-label="Close options">×</button></div><button id="fullscreen">Full screen</button><button id="print">Print / save PDF</button><button id="download-official">Download official presentation (no editing bar)</button><label class="check-label"><input id="print-notes" type="checkbox" checked> Include notes when printing</label><hr><h3>Videos</h3><div id="video-options"></div><p class="muted">Tick the videos the team wants in the presentation. The choice stays on this device; to make it the team default, ask Hugo or edit <code>videos</code> in conteudo.json.</p><hr><h3>Shortcuts</h3><p>← → or Page Up/Down: navigate<br>M: map · N: notes · E: edit · V: play video<br>F: full screen · O: options (official version)<br>Home / End: first / last screen<br>Esc: close dialog</p><p class="muted">Works offline. Edit and use “Download HTML” to share a new version. The live demo is optional.</p></dialog>
   <dialog id="video-dialog" aria-labelledby="video-title"><div class="dialog-heading"><h2 id="video-title"></h2><button data-close="video-dialog" aria-label="Close video">×</button></div><video id="video-el" controls playsinline preload="metadata"></video><p id="video-note" class="muted"></p></dialog>
+  <dialog id="appendix-dialog" aria-label="Team reference"><div class="dialog-heading"><span></span><button data-close="appendix-dialog" aria-label="Close">×</button></div><div id="appendix-body"></div></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript><p>Enable JavaScript to navigate and edit this presentation. No install or connection needed.</p></noscript>
   <script id="deck-data" type="application/json">{
@@ -425,6 +427,56 @@
         "note": "Mockup of a next step, not built in the MVP. Same data and rules as today."
       }
     }
+  ],
+  "appendix": [
+    {
+      "id": "custos",
+      "chapter": "Team reference · costs",
+      "layout": "metrics",
+      "title": "What it costs to run and to implement.",
+      "lead": "Rough numbers for a pilot with one regional ISP. Estimates for discussion, not a quote.",
+      "points": [
+        "R$ 0: today's demo (Render and Neon free plans)",
+        "≈ R$ 1–1.5k/month: production pilot infra: app, PostgreSQL, RabbitMQ, backups and monitoring",
+        "≈ R$ 0.05–0.10: per real SMS: a 128-customer incident (start + end notice) ≈ R$ 13–26",
+        "≈ 3–4 months: integration: network telemetry, CRM/ticketing, SMS gateway, logins and roles",
+        "≈ R$ 150–300k: one-off implementation with a team of 3",
+        "≈ 59%: of customer contacts never became a ticket in our runs (each call avoided ≈ R$ 8–15)"
+      ],
+      "speaker": "Team only",
+      "seconds": 0,
+      "notes": "Only answer if asked. How we got these numbers (all estimates, confirm with providers before quoting):\n• Demo today: Render free web service + Neon free PostgreSQL = R$ 0.\n• Pilot infra: 1 app instance (2 vCPU / 4 GB) ≈ US$ 50–85, managed PostgreSQL ≈ US$ 50–80, managed RabbitMQ ≈ US$ 20–50, backups + logs/monitoring ≈ US$ 30–50 → ≈ US$ 150–265/month ≈ R$ 0.8–1.5k at US$ 1 ≈ R$ 5.5.\n• SMS: bulk SMS in Brazil is usually quoted around R$ 0.05–0.10 per message; 128 customers × 2 messages = 256 SMS.\n• Integration: the simulator is replaced by real telemetry (OLT/NMS alarms, ONU state), contacts come from the ISP's CRM/ticketing, SMS/WhatsApp go through a gateway, plus login/roles and hardening. 3 people × 3–4 months ≈ 1,500–2,000 hours; at R$ 100–150/h ≈ R$ 150–300k.\n• Savings: 58.7% = tickets avoided measured in our end-to-end run on 12/11 (37 linked contacts vs 26 individual tickets). R$ 8–15 per support call is an assumed market range, not a measured value; a truck roll avoided is worth far more.",
+      "source": "Team estimate, 12/11/2026. Measured: tickets avoided (local end-to-end run, PR #64). Everything else: assumptions to confirm.",
+      "visual": {
+        "note": "Estimates, not quotes. Assumes US$ 1 ≈ R$ 5.5 and typical market prices; confirm with providers."
+      },
+      "button": "costs",
+      "on": "equipe"
+    },
+    {
+      "id": "monetizacao",
+      "chapter": "Team reference · business model",
+      "layout": "metrics",
+      "title": "How we would make money with it.",
+      "lead": "B2B for regional ISPs: they pay per subscriber monitored and get it back in calls and truck rolls they no longer have.",
+      "points": [
+        "R$ 0.05–0.15: per subscriber/month (SaaS): an ISP with 50k subscribers ≈ R$ 2.5–7.5k/month",
+        "R$ 30–80k: setup and integration per ISP (one-off)",
+        "3 plans: Detect + notify · + triage and follow-up agents · + field dispatch, team dashboards and SLA",
+        "Usage: SMS/WhatsApp passed through at cost plus a margin",
+        "Partners: white label with network-management (OSS/NMS) vendors and the operator itself",
+        "Internal use: first in our own companies, as client zero and showcase"
+      ],
+      "speaker": "Team only",
+      "seconds": 0,
+      "notes": "Only answer if asked. Pitch it as: the ISP pays less than what one avoided ticket wave costs.\n• Example: ISP with 50k subscribers × R$ 0.05–0.15 = R$ 2.5–7.5k/month. If one mass failure per week makes ~35% of 128 affected customers call and SignalX avoids ~59% of those tickets, that is ~26 calls avoided per incident; the bigger saving is truck rolls not sent per customer.\n• Market: Brazil has thousands of regional ISPs (Anatel small providers), most without NOC tools of this kind.\n• Plans map to what exists: detection + notification (MVP), triage + follow-up agents (PR #57), field order (PR #65); dashboards per team is a next step (reserve screen 17).\n• Prices are a proposal for discussion, not validated with customers.",
+      "source": "Team proposal, 12/11/2026. Not validated with customers.",
+      "visual": {
+        "note": "Proposal for discussion; prices not validated with customers."
+      },
+      "button": "business model",
+      "on": "equipe"
+    }
   ]
 }</script>
   <script>/* Shared by the standalone file and Node verification. No HTML from imported data is trusted. */
@@ -440,19 +492,21 @@ const DeckContent = (() => {
   function validate(raw) {
     if (!raw || !Array.isArray(raw.slides) || raw.slides.length < 1 || raw.slides.length > 40) throw new Error('The content needs 1 to 40 screens.');
     const ids = new Set();
-    const slides = raw.slides.map((slide, index) => {
+    const slide1 = (slide, index, seen) => {
       if (!slide || !slide.title || typeof slide.title !== 'string') throw new Error(`Screen ${index + 1} needs a title.`);
       const id = /^[a-z0-9-]{1,70}$/.test(slide.id) ? slide.id : `tela-${index + 1}`;
-      if (ids.has(id)) throw new Error('Each screen needs a different id.');
-      ids.add(id);
+      if (seen.has(id)) throw new Error('Each screen needs a different id.');
+      seen.add(id);
       const visual = {};
       if (slide.visual && typeof slide.visual === 'object') {
         for (const [key, value] of Object.entries(slide.visual)) if (/^[a-zA-Z][a-zA-Z0-9]{0,35}$/.test(key) && typeof value === 'string' && Object.keys(visual).length < 16) visual[key] = text(value, 240);
       }
       return {id, chapter:text(slide.chapter,70), layout:layouts.has(slide.layout) ? slide.layout : 'standard', title:text(slide.title,120), lead:text(slide.lead,260), points:Array.isArray(slide.points) ? slide.points.filter(p => typeof p === 'string').slice(0,6).map(p => text(p,190)) : [], speaker:text(slide.speaker,80), seconds:Math.max(0,Math.min(1800,Number(slide.seconds) || 0)), notes:text(slide.notes,6500), source:text(slide.source,1800), visual};
-    });
+    };
+    const slides = raw.slides.map((slide, index) => slide1(slide, index, ids));
+    const appendix = Array.isArray(raw.appendix) ? raw.appendix.slice(0, 4).map((item, index) => ({...slide1(item, index, ids), button:text(item && item.button, 40), on:text(item && item.on, 70)})) : [];
     const videos = Array.isArray(raw.videos) ? raw.videos.slice(0, 6).filter(v => v && typeof v === 'object').map(v => ({id:/^[a-z0-9-]{1,40}$/.test(v.id) ? v.id : '', label:text(v.label,120), note:text(v.note,260), src:/^videos\/[A-Za-z0-9._-]{1,80}\.(mp4|webm)$/.test(v.src) ? v.src : '', slide:text(v.slide,70), enabled:v.enabled === true})).filter(v => v.id && v.src) : [];
-    return {title:text(raw.title,120) || 'SignalX', subtitle:text(raw.subtitle,260), team:text(raw.team,220), reference:text(raw.reference,80), date:text(raw.date,80), demoUrl:safeUrl(raw.demoUrl), videos, slides};
+    return {title:text(raw.title,120) || 'SignalX', subtitle:text(raw.subtitle,260), team:text(raw.team,220), reference:text(raw.reference,80), date:text(raw.date,80), demoUrl:safeUrl(raw.demoUrl), videos, slides, appendix};
   }
   return {escape,serialize,safeUrl,validate};
 })();
@@ -481,6 +535,8 @@ const BrandLogo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2Yz
   applyLocalVideoChoice();
   const slideVideos=slide=>deck.videos.filter(v=>v.enabled&&v.slide===slide.id);
   function videoButtons(slide){const list=slideVideos(slide);return list.length?`<div class="video-launch">${list.map(v=>`<button class="solid" data-video="${h(v.id)}">▶ ${h(v.label)}</button>`).join('')}</div>`:'';}
+  function appendixButtons(slide){const list=deck.appendix.filter(a=>a.on===slide.id);return list.length?`<div class="appendix-links" aria-label="Team reference">${list.map(a=>`<button data-appendix="${h(a.id)}">${h(a.button||a.title)}</button>`).join('<span aria-hidden="true">·</span>')}</div>`:'';}
+  function openAppendix(id){const a=deck.appendix.find(x=>x.id===id);if(!a)return;$('appendix-body').innerHTML=`<div class="slide-eyebrow eyebrow">${h(a.chapter)}</div><h2>${h(a.title)}</h2><p class="lead">${h(a.lead)}</p><div class="stage-body">${body(a)}</div><details><summary>Assumptions and how we calculated</summary><p class="appendix-notes">${h(a.notes)}</p><p class="muted">${h(a.source)}</p></details>`;$('appendix-dialog').showModal();}
   function playVideo(id){const v=deck.videos.find(x=>x.id===id);if(!v)return;$('video-title').textContent=v.label;$('video-note').textContent=v.note;const el=$('video-el');el.src=v.src;$('video-dialog').showModal();el.play().catch(()=>{});}
   function fillVideoOptions(){$('video-options').innerHTML=deck.videos.length?deck.videos.map(v=>{const s=deck.slides.findIndex(x=>x.id===v.slide);return `<label class="check-label"><input type="checkbox" data-video-toggle="${h(v.id)}" ${v.enabled?'checked':''}> ${h(v.label)} <small>· ${s>=0?`screen ${s+1}`:'no screen'}</small></label>`;}).join(''):'<p class="muted">No videos configured.</p>';}
   function notify(message) { $('toast').textContent = message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),4200); }
@@ -521,7 +577,7 @@ const BrandLogo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2Yz
     if (slide.layout === 'cover') content=`<div><img class="cover-logo" src="${BrandLogo}" alt="SignalX — Intelligent signal and fault detection"><span class="opening-label">Detect · Group · Notify</span><h1>${h(slide.title)}</h1><p class="lead">${h(slide.lead).replace(/\n/g,'<br>')}</p><p class="team">${h(deck.team)}</p><div class="cover-route"><button class="solid" data-next>Start presentation →</button><button data-map>Explore the map</button></div></div><div class="cover-qr">${demoQr()}</div>`;
     else content=slideHeader(slide,index)+`<div class="stage-body">${body(slide)}</div>`;
     const note=print ? `<aside class="print-note"><h3>${h(slide.speaker)} · ${Math.round(slide.seconds)} s</h3><p>${h(slide.notes)}</p><p>Sources: ${h(slide.source)} · Code ${h(deck.reference)}</p></aside>` : '';
-    return `<article class="slide ${slide.layout === 'cover' ? 'cover' : ''}" aria-label="Screen ${index+1}: ${h(slide.title)}">${content}${print?'':videoButtons(slide)}${note}</article>`;
+    return `<article class="slide ${slide.layout === 'cover' ? 'cover' : ''}" aria-label="Screen ${index+1}: ${h(slide.title)}">${content}${print?'':videoButtons(slide)}${print?'':appendixButtons(slide)}${note}</article>`;
   }
   const groups=[['Problem','Mass failures and ticket storms',['Problem']],['Solution','Detect, group, notify',['Solution']],['How it works','Detection, simulator, integrity, data',['How it works']],['Live demo','Panel and agents handling tickets',['Live demo']],['Closing','Reliability, CI and thanks',['Closing']],['Reserve','Results, AI use and limits',['Results','Transparency','Limits']]];
   function mapContent() {
@@ -597,9 +653,9 @@ const BrandLogo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2Yz
   $('outline-button').onclick=openOutline;$('more-button').onclick=()=>{fillVideoOptions();$('options').showModal();};
   $('video-options').onchange=event=>{const id=event.target.dataset.videoToggle;const v=deck.videos.find(x=>x.id===id);if(!v)return;remember();v.enabled=event.target.checked;try{const saved=JSON.parse(localStorage.getItem(VIDEO_KEY)||'{}');saved[id]=v.enabled;localStorage.setItem(VIDEO_KEY,JSON.stringify(saved));}catch{}markDirty();render(false);notify(v.enabled?`Video shown: ${v.label}`:`Video hidden: ${v.label}`);};
   $('video-dialog').addEventListener('close',()=>{const el=$('video-el');el.pause();el.removeAttribute('src');el.load();});
-  document.addEventListener('click',event=>{const close=event.target.closest('[data-close]');if(close)$(close.dataset.close).close();const map=event.target.closest('[data-map]');if(map)openMap();const vid=event.target.closest('[data-video]');if(vid)playVideo(vid.dataset.video);const next=event.target.closest('[data-next]');if(next)go(current+1);const target=event.target.closest('[data-go]');if(target){const dialog=target.closest('dialog');if(dialog)dialog.close();go(Number(target.dataset.go));}});
+  document.addEventListener('click',event=>{const close=event.target.closest('[data-close]');if(close)$(close.dataset.close).close();const map=event.target.closest('[data-map]');if(map)openMap();const apx=event.target.closest('[data-appendix]');if(apx)openAppendix(apx.dataset.appendix);const vid=event.target.closest('[data-video]');if(vid)playVideo(vid.dataset.video);const next=event.target.closest('[data-next]');if(next)go(current+1);const target=event.target.closest('[data-go]');if(target){const dialog=target.closest('dialog');if(dialog)dialog.close();go(Number(target.dataset.go));}});
   document.addEventListener('keydown',event=>{const target=event.target.closest?.('[data-go]');if(target&&['Enter',' '].includes(event.key)){event.preventDefault();target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||document.querySelector('dialog[open]'))return;
-    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>{if(!official)$('edit-button').click();},o:()=>{fillVideoOptions();$('options').showModal();},f:()=>$('fullscreen').click(),v:()=>{const v=slideVideos(deck.slides[current])[0];if(v&&mode!=='map')playVideo(v.id);}};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
+    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>{if(!official)$('edit-button').click();},c:()=>{const a=deck.appendix[0];if(a)openAppendix(a.id);},b:()=>{const a=deck.appendix[1];if(a)openAppendix(a.id);},o:()=>{fillVideoOptions();$('options').showModal();},f:()=>$('fullscreen').click(),v:()=>{const v=slideVideos(deck.slides[current])[0];if(v&&mode!=='map')playVideo(v.id);}};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
   $('fullscreen').onclick=async()=>{try{$('options').close();if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{notify('Full screen unavailable. Use F11 in the browser.');}};
   $('print').onclick=()=>{$('options').close();window.print();};
   window.addEventListener('beforeprint',()=>{document.documentElement.classList.toggle('no-print-notes',!$('print-notes').checked);$('slide-root').hidden=false;$('slide-root').innerHTML=deck.slides.map((s,i)=>renderSlide(s,i,true)).join('');});

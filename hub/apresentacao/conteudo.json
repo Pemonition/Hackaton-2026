@@ -287,6 +287,44 @@
       "notes": "Reserve screen: use only if asked about limitations. The map and restoration estimate are already delivered (PR #58 and #46/#49). Showing limits builds trust. See the Limitations section of the README.",
       "source": "README.md · Limitations",
       "visual": {}
+    },
+    {
+      "id": "proximos-agentes",
+      "chapter": "Next steps",
+      "layout": "quality",
+      "title": "Next: more agents along the incident.",
+      "lead": "Same approach as triage and follow-up: explainable rules on data we already collect, no AI required.",
+      "points": [
+        "Field dispatch: turn the suggested field order (#65) into one technical visit per root cause and cancel visits from linked tickets.",
+        "Post-incident report: on normalization, write the incident summary automatically: cause, area, customers, times, tickets avoided, SMS sent.",
+        "Recurrence and prevention: flag nodes that fail again and again and suggest preventive maintenance.",
+        "Detector quality watch: track false alarms and detection time per run and warn when they get worse."
+      ],
+      "speaker": "Reserve (questions: what next?)",
+      "seconds": 0,
+      "notes": "Reserve screen. None of these four agents is built yet; they reuse data the MVP already has (timeline, metrics, suggested field order from #65, tickets avoided from #64). Keep the line: explainable rules first, AI only where it adds value and with human review.",
+      "source": "Proposal 2026-12-11; builds on PR #57 (triage + follow-up), #64, #65.",
+      "visual": {}
+    },
+    {
+      "id": "dashboards-equipes",
+      "chapter": "Next steps",
+      "layout": "metrics",
+      "title": "Next: dashboards each team shapes for itself.",
+      "lead": "One data source, one view per team: each team picks, hides and reorders its own cards.",
+      "points": [
+        "NOC: Map, active incidents, detection time, detector health.",
+        "Support: Customer lookup, message to relay, restoration estimate, tickets in triage.",
+        "Field: Suggested field orders, one per root cause, by area and crew.",
+        "Leaders: Tickets avoided, incidents per cause, time to normalize."
+      ],
+      "speaker": "Reserve (questions: what next?)",
+      "seconds": 0,
+      "notes": "Reserve screen, mockup only: not built. All cards come from endpoints the panel already calls (/api/incidents, /api/metrics, /api/support, /api/topology). The layout would be saved per team; agents could suggest cards based on what each team opens most.",
+      "source": "Proposal 2026-12-11; data from the current REST API.",
+      "visual": {
+        "note": "Mockup of a next step, not built in the MVP. Same data and rules as today."
+      }
     }
   ],
   "videos": [

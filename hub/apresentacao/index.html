@@ -31,6 +31,7 @@
 @media print{.chain-node,.metric{break-inside:avoid}}
 
 .video-launch{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.video-launch button{padding:11px 16px;border-radius:4px;font-size:14px}.cover .video-launch{grid-column:1/-1}#video-dialog{width:min(1280px,96vw);max-width:96vw}#video-el{display:block;width:100%;max-height:74svh;background:#000;border-radius:6px}@media print{.video-launch{display:none!important}}
+[data-mode=official] .toolbar{display:none}[data-mode=official] .slide{min-height:calc(100svh - 78px)}
 
 .brand-mark{padding:0;background:transparent}.brand-mark svg{display:block;width:100%;height:100%}</style>
 </head>
@@ -73,7 +74,7 @@
     <p id="edit-status" role="status" aria-live="polite"></p>
   </dialog>
   <dialog id="outline" aria-labelledby="outline-title"><div class="dialog-heading"><div><span class="eyebrow">TEAM VIEW</span><h2 id="outline-title">Presentation outline</h2></div><button data-close="outline" aria-label="Close outline">×</button></div><p id="total-time" class="muted"></p><ol id="outline-list"></ol><p class="muted">Speaker names follow the team script.</p></dialog>
-  <dialog id="options" aria-labelledby="options-title"><div class="dialog-heading"><h2 id="options-title">Present and share</h2><button data-close="options" aria-label="Close options">×</button></div><button id="fullscreen">Full screen</button><button id="print">Print / save PDF</button><label class="check-label"><input id="print-notes" type="checkbox" checked> Include notes when printing</label><hr><h3>Videos</h3><div id="video-options"></div><p class="muted">Tick the videos the team wants in the presentation. The choice stays on this device; to make it the team default, ask Hugo or edit <code>videos</code> in conteudo.json.</p><hr><h3>Shortcuts</h3><p>← → or Page Up/Down: navigate<br>M: map · N: notes · E: edit · V: play video<br>Home / End: first / last screen<br>Esc: close dialog</p><p class="muted">Works offline. Edit and use “Download HTML” to share a new version. The live demo is optional.</p></dialog>
+  <dialog id="options" aria-labelledby="options-title"><div class="dialog-heading"><h2 id="options-title">Present and share</h2><button data-close="options" aria-label="Close options">×</button></div><button id="fullscreen">Full screen</button><button id="print">Print / save PDF</button><button id="download-official">Download official presentation (no editing bar)</button><label class="check-label"><input id="print-notes" type="checkbox" checked> Include notes when printing</label><hr><h3>Videos</h3><div id="video-options"></div><p class="muted">Tick the videos the team wants in the presentation. The choice stays on this device; to make it the team default, ask Hugo or edit <code>videos</code> in conteudo.json.</p><hr><h3>Shortcuts</h3><p>← → or Page Up/Down: navigate<br>M: map · N: notes · E: edit · V: play video<br>F: full screen · O: options (official version)<br>Home / End: first / last screen<br>Esc: close dialog</p><p class="muted">Works offline. Edit and use “Download HTML” to share a new version. The live demo is optional.</p></dialog>
   <dialog id="video-dialog" aria-labelledby="video-title"><div class="dialog-heading"><h2 id="video-title"></h2><button data-close="video-dialog" aria-label="Close video">×</button></div><video id="video-el" controls playsinline preload="metadata"></video><p id="video-note" class="muted"></p></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript><p>Enable JavaScript to navigate and edit this presentation. No install or connection needed.</p></noscript>
@@ -87,7 +88,7 @@
   "videos": [
     {
       "id": "opening",
-      "label": "Opening explainer (35 s)",
+      "label": "Opening explainer (36 s)",
       "note": "Made with HyperFrames from HTML. No audio: Alex speaks over it.",
       "src": "videos/signalx-opening.mp4",
       "slide": "problema",
@@ -357,7 +358,7 @@
         "In the product: No AI. Detection, cause and the agents are explainable rules.",
         "In the code: AI agents (Claude Code, Codex) drafted code; Hugo reviewed and CI tested every PR.",
         "In the team: Chat messages became issues and the hub board with Claude, checked by a person.",
-        "Challenge statement: It was pasted into an assistant to organize requirements, against the organizers' guidance. We declare it."
+        "Challenge statement: Read, discussed and defined by the team first; only then put into an assistant to organize what we decided (PR #16)."
       ],
       "speaker": "Hugo (reserve: if asked about AI)",
       "seconds": 0,
@@ -434,6 +435,7 @@ const DemoQr = {
   const defaults = {};
   function hydrateDefaults() { for (const slide of deck.slides) slide.visual = {...(defaults[slide.layout] || {}),...slide.visual}; }
   hydrateDefaults();
+  const official=document.documentElement.dataset.mode==='official';
   const VIDEO_KEY='signalx-videos';
   function applyLocalVideoChoice(){try{const saved=JSON.parse(localStorage.getItem(VIDEO_KEY)||'{}');for(const v of deck.videos)if(typeof saved[v.id]==='boolean')v.enabled=saved[v.id];}catch{}}
   applyLocalVideoChoice();
@@ -525,15 +527,17 @@ const DemoQr = {
   function download(filename,content,type) {
     const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
-  function downloadHTML() {
+  function downloadHTML(asOfficial=false) {
     if($('editor').open&&!applyEdits())return;
     const clone=document.documentElement.cloneNode(true);
+    if(asOfficial===true)clone.dataset.mode='official';else delete clone.dataset.mode;
     clone.querySelector('#deck-data').textContent=DeckContent.serialize(deck);clone.querySelector('#edit-status').textContent='';
     clone.querySelectorAll('dialog').forEach(d=>d.removeAttribute('open'));
     clone.querySelector('#download-button').textContent='Download HTML';clone.querySelector('#toast').classList.remove('visible');
     clone.querySelector('#slide-root').innerHTML='';clone.querySelector('#map-root').innerHTML='';clone.querySelector('#map-root').hidden=true;
     clone.querySelector('#speaker-notes').hidden=true;clone.classList.remove('no-print-notes');
-    download('SignalX-Apresentacao.html','<!doctype html>\n'+clone.outerHTML,'text/html;charset=utf-8');
+    download(asOfficial===true?'SignalX-Presentation.html':'SignalX-Apresentacao.html','<!doctype html>\n'+clone.outerHTML,'text/html;charset=utf-8');
+    if(asOfficial===true){notify('Official presentation downloaded (no editing bar).');return;}
     dirty=false;$('download-button').textContent='Download HTML';notify('HTML copy created. Check your downloads folder.');
   }
   function openOutline() {
@@ -542,7 +546,7 @@ const DemoQr = {
   }
   $('map-button').onclick=openMap;$('route-button').onclick=()=>{mode='slides';render();};$('notes-button').onclick=toggleNotes;$('close-notes').onclick=toggleNotes;
   $('previous').onclick=()=>go(current-1);$('next').onclick=()=>go(mode==='map'?0:current+1);
-  $('edit-button').onclick=()=>{fillEditor();$('editor').showModal();};$('download-button').onclick=downloadHTML;$('download-edited').onclick=downloadHTML;
+  $('edit-button').onclick=()=>{fillEditor();$('editor').showModal();};$('download-button').onclick=()=>downloadHTML();$('download-edited').onclick=()=>downloadHTML();$('download-official').onclick=()=>{$('options').close();downloadHTML(true);};
   $('editor-form').onsubmit=event=>{event.preventDefault();applyEdits();};$('edit-slide').onchange=()=>{current=Number($('edit-slide').value);mode='slides';render();fillEditor();$('edit-status').textContent='';};
   $('move-up').onclick=()=>{if(!applyEdits())return;remember();[deck.slides[current-1],deck.slides[current]]=[deck.slides[current],deck.slides[current-1]];current--;markDirty();render();fillEditor();};
   $('move-down').onclick=()=>{if(!applyEdits())return;remember();[deck.slides[current+1],deck.slides[current]]=[deck.slides[current],deck.slides[current+1]];current++;markDirty();render();fillEditor();};
@@ -555,12 +559,12 @@ const DemoQr = {
   $('video-dialog').addEventListener('close',()=>{const el=$('video-el');el.pause();el.removeAttribute('src');el.load();});
   document.addEventListener('click',event=>{const close=event.target.closest('[data-close]');if(close)$(close.dataset.close).close();const map=event.target.closest('[data-map]');if(map)openMap();const vid=event.target.closest('[data-video]');if(vid)playVideo(vid.dataset.video);const next=event.target.closest('[data-next]');if(next)go(current+1);const target=event.target.closest('[data-go]');if(target){const dialog=target.closest('dialog');if(dialog)dialog.close();go(Number(target.dataset.go));}});
   document.addEventListener('keydown',event=>{const target=event.target.closest?.('[data-go]');if(target&&['Enter',' '].includes(event.key)){event.preventDefault();target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||document.querySelector('dialog[open]'))return;
-    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>$('edit-button').click(),v:()=>{const v=slideVideos(deck.slides[current])[0];if(v&&mode!=='map')playVideo(v.id);}};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
+    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>{if(!official)$('edit-button').click();},o:()=>{fillVideoOptions();$('options').showModal();},f:()=>$('fullscreen').click(),v:()=>{const v=slideVideos(deck.slides[current])[0];if(v&&mode!=='map')playVideo(v.id);}};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
   $('fullscreen').onclick=async()=>{try{$('options').close();if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{notify('Full screen unavailable. Use F11 in the browser.');}};
   $('print').onclick=()=>{$('options').close();window.print();};
   window.addEventListener('beforeprint',()=>{document.documentElement.classList.toggle('no-print-notes',!$('print-notes').checked);$('slide-root').hidden=false;$('slide-root').innerHTML=deck.slides.map((s,i)=>renderSlide(s,i,true)).join('');});
   window.addEventListener('afterprint',()=>{document.documentElement.classList.remove('no-print-notes');render(false);});
-  window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('beforeunload',event=>{if(dirty&&!official){event.preventDefault();event.returnValue='';}});
   function fromHash() {const id=location.hash.slice(1);if(id==='mapa'){mode='map';}else{const index=deck.slides.findIndex(s=>s.id===id);if(index>=0){current=index;mode='slides';}}render(false);}
   addEventListener('hashchange',fromHash);fromHash();
 })();

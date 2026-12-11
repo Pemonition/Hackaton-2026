@@ -16,6 +16,8 @@ const html=(await read('template.html'))
 const destination=process.argv[2]?resolve(process.argv[2]):join(root,'index.html');
 await writeFile(destination,html,'utf8');
 console.log(`${destination} · ${data.slides.length} telas · ${Buffer.byteLength(html)} bytes`);
+// Official presentation: same deck, no editing bar (used to present on Demo Day).
+if(!process.argv[2]){const official=html.replace('<html lang="en">','<html lang="en" data-mode="official">');if(official===html)throw new Error('template <html> tag changed');await writeFile(join(root,'presentation.html'),official,'utf8');console.log(`${join(root,'presentation.html')} · official (no editing bar)`);}
 
 // Script page (roteiro.html): speaker order, timing and the exact lines, generated from the same content.
 const esc=content.escape;
@@ -27,7 +29,7 @@ const split=notes=>{const m=/^LINE[^:]*: ("?)([\s\S]*?)\1(?:\n\n|$)/.exec(notes|
 const card=(s,reserveCard)=>{const {line,rest}=split(s.notes);const start=fmt(clock);if(!reserveCard)clock+=s.seconds;
   const idx=data.slides.indexOf(s)+1;
   return `<article class="card${reserveCard?' reserve':''}"><header><span class="who">${esc(s.speaker)}</span><span class="time">${reserveCard?'reserve':`${start} · ${s.seconds}s`}</span></header>
-<h2><a href="index.html#${esc(s.id)}" target="_blank" rel="noopener">Screen ${idx}</a> · ${esc(s.title)}</h2>
+<h2><a href="presentation.html#${esc(s.id)}" target="_blank" rel="noopener">Screen ${idx}</a> · ${esc(s.title)}</h2>
 ${line?`<blockquote>${esc(line).replace(/\[([^\]]+)\]/g,'<span class="cue">[$1]</span>')}</blockquote>`:''}
 ${rest.trim()?`<details><summary>Notes and stage directions</summary><p>${esc(rest.trim()).replace(/\n/g,'<br>')}</p></details>`:''}</article>`;};
 const roteiro=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -48,7 +50,7 @@ details{margin-top:8px;color:var(--muted);font-size:.9rem}summary{cursor:pointer
 </style></head><body><main>
 <p class="sub">${esc(data.team)}</p><h1>Pitch script · ${esc(data.title)}</h1>
 <p class="sub">${speaking.length} speaking parts · ~${fmt(total)} min · ${esc(data.date)} · ${esc(data.reference)}</p>
-<div class="actions"><a class="primary" href="index.html" target="_blank" rel="noopener">▶ Open presentation</a><a href="index.html#mapa" target="_blank" rel="noopener">Screen map</a>${data.demoUrl?`<a href="${esc(data.demoUrl)}" target="_blank" rel="noopener">Live panel</a>`:''}<a href="#" onclick="print();return false">Print</a></div>
+<div class="actions"><a class="primary" href="presentation.html" target="_blank" rel="noopener">▶ Open presentation</a><a href="index.html" target="_blank" rel="noopener">Edit version</a><a href="presentation.html#mapa" target="_blank" rel="noopener">Screen map</a>${data.demoUrl?`<a href="${esc(data.demoUrl)}" target="_blank" rel="noopener">Live panel</a>`:''}<a href="#" onclick="print();return false">Print</a></div>
 <section class="box"><h3>Checklist before starting</h3><ol>
 <li>Open the panel on Render 5 minutes early (the free plan wakes up slowly) and sign in with the demo account.</li>
 <li>Keep the <b>Simulador</b>, <b>Visão do cliente</b> and <b>Triagem</b> tabs open.</li>

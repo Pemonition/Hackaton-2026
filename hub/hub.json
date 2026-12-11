@@ -29,7 +29,7 @@
     ],
     [
       "Apresentação (English)",
-      "https://hackathon-2026-api.onrender.com/hub/apresentacao/"
+      "https://hackathon-2026-api.onrender.com/hub/apresentacao/presentation.html"
     ],
     [
       "Pitch",
@@ -438,7 +438,7 @@
       "Guia do time, rascunhos de mensagens, vídeo explicativo (HyperFrames) e o primeiro conceito de logo (Canva) foram feitos com apoio de IA."
     ],
     "rules": [
-      "Enunciado: a organização pediu para não processar o documento do desafio com IA. Em 09/12 ele foi colado em um assistente para organizar requisitos (PR #16); declaramos isso e, desde então, não usamos o texto do desafio como entrada de IA.",
+      "Enunciado: o time leu, discutiu e definiu tudo junto primeiro. Só depois, em 09/12, o texto foi colado em um assistente para organizar o que já tínhamos decidido (PR #16). Como a organização pediu para não processar o documento com IA, declaramos isso; desde então não usamos o texto do desafio como entrada de IA.",
       "Humano decide e revisa: a IA propõe, o time confirma, o Hugo faz o merge.",
       "Só dados sintéticos. Nenhuma conversa bruta, dado pessoal, senha ou chave vai para o repositório ou para este hub.",
       "Usou IA na sua parte? Diga no PR (ferramenta e para quê) para entrar aqui."

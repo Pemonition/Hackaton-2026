@@ -30,11 +30,13 @@ confirm or correct them before Demo Day.
 
 ## The challenge statement
 
-The organizers asked that the official challenge document not be submitted to or interpreted by AI
-tools. On 2026-12-09 Hugo pasted the statement into an AI assistant to organize the requirements and
-acceptance checklist recorded in PR #16, after which the MVP was built on that scope. We state this
-openly. The problem interpretation, decisions and answers presented to the judges are the team's own,
-and from 2026-12-09 the team no longer uses the challenge text as AI input.
+The team read and discussed the challenge together and defined the problem, the scope and the
+decisions first (Day 02 daily minutes). Only after that, on 2026-12-09, Hugo pasted the statement into
+an AI assistant to organize what the team had already decided into the requirements and acceptance
+checklist recorded in PR #16. The organizers had asked that the challenge document not be processed
+by AI tools, so we state this openly. The problem interpretation, decisions and answers presented to
+the judges are the team's own, and from 2026-12-09 the team no longer uses the challenge text as AI
+input.
 
 ## Rules we follow
 

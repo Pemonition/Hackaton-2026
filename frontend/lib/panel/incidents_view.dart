@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
@@ -10,11 +11,15 @@ class IncidentsView extends StatefulWidget {
   const IncidentsView({
     required this.api,
     this.initialDetail = false,
+    this.focusIncident,
     super.key,
   });
 
   final ApiClient api;
   final bool initialDetail;
+
+  /// When it changes to an id, this view opens that incident (the simulator's "Ver incidente").
+  final ValueListenable<String?>? focusIncident;
 
   @override
   State<IncidentsView> createState() => _IncidentsViewState();
@@ -29,10 +34,59 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
   bool _loading = true;
   late bool _showDetail;
 
+  /// Ids seen in the previous poll, and when each new one first appeared; drives the entry highlight.
+  Set<String>? _knownIds;
+  final Map<String, DateTime> _arrivedAt = {};
+
+  /// Timeline events already shown for the selected incident, to highlight only the new ones.
+  String? _eventsIncidentId;
+  Set<String> _knownEvents = {};
+  Set<String> _freshEvents = {};
+
   @override
   void initState() {
     _showDetail = widget.initialDetail;
     super.initState();
+    widget.focusIncident?.addListener(_onFocusRequest);
+  }
+
+  @override
+  void dispose() {
+    widget.focusIncident?.removeListener(_onFocusRequest);
+    super.dispose();
+  }
+
+  void _onFocusRequest() {
+    final id = widget.focusIncident?.value;
+    if (id != null) _select(id);
+  }
+
+  static String _eventKey(dynamic event) => '${event['at']}|${event['message']}';
+
+  void _trackArrivals(List<dynamic> incidents, Map<String, dynamic>? detail) {
+    final now = DateTime.now();
+    final ids = {for (final incident in incidents) incident['id'] as String};
+    final known = _knownIds;
+    if (known != null) {
+      for (final id in ids.difference(known)) {
+        _arrivedAt[id] = now;
+      }
+    }
+    _knownIds = ids;
+    _arrivedAt.removeWhere(
+      (id, at) => !ids.contains(id) || now.difference(at).inMinutes > 5,
+    );
+
+    final incidentId = detail?['incident']?['id'] as String?;
+    final events = {
+      for (final event in detail?['timeline'] as List<dynamic>? ?? [])
+        _eventKey(event),
+    };
+    _freshEvents = incidentId != null && incidentId == _eventsIncidentId
+        ? events.difference(_knownEvents)
+        : {};
+    _eventsIncidentId = incidentId;
+    _knownEvents = events;
   }
 
   @override
@@ -61,6 +115,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
               as Map<String, dynamic>;
       if (!mounted) return;
       setState(() {
+        _trackArrivals(incidents, detail);
         _incidents = incidents;
         _metrics = metrics;
         _selectedId = selected;
@@ -90,7 +145,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
   @override
   Widget build(BuildContext context) {
     if (_loading && _incidents.isEmpty && _error == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const ViewSkeleton();
     }
     if (_error != null && _incidents.isEmpty) {
       return Padding(
@@ -107,9 +162,25 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
         ),
       );
     }
-    return _showDetail && _detail != null
-        ? _buildDetail(context)
-        : _buildOverview(context);
+    final showDetail = _showDetail && _detail != null;
+    // Fade-through between the list and an incident, keyed so polling inside
+    // one of them does not replay the transition.
+    return AnimatedSwitcher(
+      duration: motionOf(context, motionMedium),
+      switchInCurve: motionCurve,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.985, end: 1).animate(animation),
+          child: child,
+        ),
+      ),
+      child: KeyedSubtree(
+        key: ValueKey(showDetail ? 'detail-$_selectedId' : 'overview'),
+        child: showDetail ? _buildDetail(context) : _buildOverview(context),
+      ),
+    );
   }
 
   Widget _buildOverview(BuildContext context) {
@@ -123,7 +194,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
     return ListView(
       padding: EdgeInsets.all(compact ? 14 : 22),
       children: [
-        if (_error != null) ErrorBanner(_error!, onRetry: refresh),
+        if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -180,15 +251,20 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
               StatTile(
                 label: 'Incidentes ativos',
                 value: '${active.length}',
-                hint:
-                    '${_incidents.where((i) => i['status'] == 'RESOLVED').length} normalizados',
+                count: active.length,
+                hint: plural(
+                  _incidents.where((i) => i['status'] == 'RESOLVED').length,
+                  'normalizado',
+                  'normalizados',
+                ),
                 icon: Icons.warning_amber_outlined,
                 color: active.isEmpty ? statusNormal : statusCritical,
               ),
               StatTile(
                 label: 'Clientes impactados',
                 value: formatCount(impacted),
-                hint: 'em ${active.length} ocorrências',
+                count: impacted,
+                hint: 'em ${plural(active.length, 'ocorrência', 'ocorrências')}',
                 icon: Icons.people_outline,
               ),
               StatTile(
@@ -217,10 +293,14 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
             final narrow = constraints.maxWidth < 920;
             final table = _IncidentTable(
               incidents: active,
+              arrivedAt: _arrivedAt,
               onSelect: _select,
               compact: constraints.maxWidth < 650,
             );
-            final activity = _RecentActivity(detail: _detail);
+            final activity = _RecentActivity(
+              detail: _detail,
+              freshEvents: _freshEvents,
+            );
             return narrow
                 ? Column(
                     children: [table, const SizedBox(height: 10), activity],
@@ -255,7 +335,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
     return ListView(
       padding: EdgeInsets.all(compact ? 14 : 22),
       children: [
-        if (_error != null) ErrorBanner(_error!, onRetry: refresh),
+        if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
         TextButton.icon(
           onPressed: () => setState(() => _showDetail = false),
           icon: const Icon(Icons.arrow_back, size: 16),
@@ -493,11 +573,13 @@ class _Fact extends StatelessWidget {
 class _IncidentTable extends StatelessWidget {
   const _IncidentTable({
     required this.incidents,
+    required this.arrivedAt,
     required this.onSelect,
     required this.compact,
   });
 
   final List<dynamic> incidents;
+  final Map<String, DateTime> arrivedAt;
   final ValueChanged<String> onSelect;
   final bool compact;
 
@@ -513,11 +595,14 @@ class _IncidentTable extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(13, 11, 13, 10),
             child: SectionHeading(
               'Incidentes ativos',
-              detail:
-                  '${incidents.where((i) => i['status'] == 'ACTIVE').length} ocorrências abertas',
+              detail: plural(
+                incidents.where((i) => i['status'] == 'ACTIVE').length,
+                'ocorrência aberta',
+                'ocorrências abertas',
+              ),
               trailing: const Text(
                 'Por severidade',
-                style: TextStyle(color: mutedInk, fontSize: 10),
+                style: TextStyle(color: mutedInk, fontSize: 11),
               ),
             ),
           ),
@@ -535,7 +620,7 @@ class _IncidentTable extends StatelessWidget {
                 color: const Color(0xfff7f9fa),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
-                  vertical: 7,
+                  vertical: 8,
                 ),
                 child: const Row(
                   children: [
@@ -559,17 +644,13 @@ class _IncidentTable extends StatelessWidget {
                 ),
               ),
             for (final incident in visible)
-              _IncidentRow(
-                incident: incident as Map<String, dynamic>,
-                compact: compact,
-                onTap: () => onSelect(incident['id'] as String),
-              ),
+              _arrivingRow(incident as Map<String, dynamic>),
             if (incidents.length > visible.length)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
                 child: Text(
-                  '${incidents.length - visible.length} ocorrências recentes também disponíveis na lista.',
-                  style: const TextStyle(color: mutedInk, fontSize: 10),
+                  '${plural(incidents.length - visible.length, 'ocorrência recente também disponível', 'ocorrências recentes também disponíveis')} na lista.',
+                  style: const TextStyle(color: mutedInk, fontSize: 11),
                 ),
               ),
           ],
@@ -578,10 +659,29 @@ class _IncidentTable extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Text(
               'Horários em BRT · duração desde a detecção',
-              style: TextStyle(color: mutedInk, fontSize: 9),
+              style: TextStyle(color: mutedInk, fontSize: 10),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// A row keyed by incident id, so polling keeps its state; a row for an incident that appeared
+  /// after the view loaded slides in with a short tint, and its "Crítico" dot pulses for 10 s.
+  Widget _arrivingRow(Map<String, dynamic> incident) {
+    final id = incident['id'] as String;
+    final arrived = arrivedAt[id];
+    final fresh =
+        arrived != null && DateTime.now().difference(arrived).inSeconds < 10;
+    return FreshEntry(
+      key: ValueKey(id),
+      fresh: fresh,
+      child: _IncidentRow(
+        incident: incident,
+        compact: compact,
+        pulseUntil: arrived?.add(const Duration(seconds: 10)),
+        onTap: () => onSelect(id),
       ),
     );
   }
@@ -597,7 +697,7 @@ class _TableLabel extends StatelessWidget {
         textAlign: align,
         style: const TextStyle(
           color: mutedInk,
-          fontSize: 8,
+          fontSize: 10,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.3,
         ),
@@ -609,10 +709,12 @@ class _IncidentRow extends StatelessWidget {
     required this.incident,
     required this.compact,
     required this.onTap,
+    this.pulseUntil,
   });
   final Map<String, dynamic> incident;
   final bool compact;
   final VoidCallback onTap;
+  final DateTime? pulseUntil;
 
   @override
   Widget build(BuildContext context) {
@@ -628,6 +730,7 @@ class _IncidentRow extends StatelessWidget {
     if (compact) {
       return InkWell(
         onTap: onTap,
+        hoverColor: accent.withValues(alpha: 0.05),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -640,13 +743,17 @@ class _IncidentRow extends StatelessWidget {
                       '${incident['code']}',
                       style: const TextStyle(
                         color: accent,
-                        fontSize: 11,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
-                  Pill(statusLabel(status), color: statusColor),
+                  PulsingPill(
+                  statusLabel(status),
+                  color: statusColor,
+                  until: status == 'ACTIVE' ? pulseUntil : null,
+                ),
                   const SizedBox(width: 5),
                   const Icon(Icons.chevron_right, size: 17, color: mutedInk),
                 ],
@@ -656,14 +763,14 @@ class _IncidentRow extends StatelessWidget {
                 '${incident['causeLabel']} · ${incident['rootNodeName']}',
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 3),
               Text(
                 '${incident['areaNames']} · $affected clientes · ${duration < 1 ? '<1' : duration} min',
-                style: const TextStyle(color: mutedInk, fontSize: 10),
+                style: const TextStyle(color: mutedInk, fontSize: 12),
               ),
             ],
           ),
@@ -672,6 +779,8 @@ class _IncidentRow extends StatelessWidget {
     }
     return InkWell(
       onTap: onTap,
+      hoverColor: accent.withValues(alpha: 0.05),
+      mouseCursor: SystemMouseCursors.click,
       child: Container(
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: panelBorder)),
@@ -685,7 +794,7 @@ class _IncidentRow extends StatelessWidget {
                 '${incident['code']}',
                 style: const TextStyle(
                   color: accent,
-                  fontSize: 10,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
@@ -695,7 +804,11 @@ class _IncidentRow extends StatelessWidget {
               flex: 13,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Pill(statusLabel(status), color: statusColor),
+                child: PulsingPill(
+                  statusLabel(status),
+                  color: statusColor,
+                  until: status == 'ACTIVE' ? pulseUntil : null,
+                ),
               ),
             ),
             Expanded(
@@ -704,7 +817,7 @@ class _IncidentRow extends StatelessWidget {
                 '${incident['causeLabel']}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: ink, fontSize: 10),
+                style: const TextStyle(color: ink, fontSize: 12),
               ),
             ),
             Expanded(
@@ -716,11 +829,11 @@ class _IncidentRow extends StatelessWidget {
                     '${incident['areaNames']}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: ink, fontSize: 10),
+                    style: const TextStyle(color: ink, fontSize: 12),
                   ),
                   Text(
                     '${incident['rootNodeName']}',
-                    style: const TextStyle(color: mutedInk, fontSize: 9),
+                    style: const TextStyle(color: mutedInk, fontSize: 11),
                   ),
                 ],
               ),
@@ -732,7 +845,7 @@ class _IncidentRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 10,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
@@ -745,7 +858,7 @@ class _IncidentRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 10,
+                  fontSize: 13,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
@@ -757,7 +870,7 @@ class _IncidentRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 10,
+                  fontSize: 13,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
@@ -770,8 +883,9 @@ class _IncidentRow extends StatelessWidget {
 }
 
 class _RecentActivity extends StatelessWidget {
-  const _RecentActivity({required this.detail});
+  const _RecentActivity({required this.detail, required this.freshEvents});
   final Map<String, dynamic>? detail;
+  final Set<String> freshEvents;
 
   @override
   Widget build(BuildContext context) {
@@ -798,7 +912,12 @@ class _RecentActivity extends StatelessWidget {
             )
           else
             for (final raw in timeline)
-              Padding(
+              FreshEntry(
+                key: ValueKey(_IncidentsViewState._eventKey(raw)),
+                fresh: freshEvents
+                    .contains(_IncidentsViewState._eventKey(raw)),
+                tint: accent,
+                child: Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,7 +946,7 @@ class _RecentActivity extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: ink,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -837,7 +956,7 @@ class _RecentActivity extends StatelessWidget {
                                 formatTime(raw['at'] as String?),
                                 style: const TextStyle(
                                   color: mutedInk,
-                                  fontSize: 9,
+                                  fontSize: 11,
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
@@ -847,7 +966,7 @@ class _RecentActivity extends StatelessWidget {
                             '${detail?['incident']?['code'] ?? ''}',
                             style: const TextStyle(
                               color: mutedInk,
-                              fontSize: 9,
+                              fontSize: 11,
                             ),
                           ),
                         ],
@@ -855,6 +974,7 @@ class _RecentActivity extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               ),
         ],
       ),

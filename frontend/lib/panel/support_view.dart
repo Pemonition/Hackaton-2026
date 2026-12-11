@@ -212,8 +212,19 @@ class _SupportViewState extends State<SupportView> {
         if (_error != null) ErrorBanner(_error!),
         if (_busy && _result == null)
           const PanelCard(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            padding: EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(width: 180, height: 14),
+                SizedBox(height: 14),
+                SkeletonBox(height: 11),
+                SizedBox(height: 10),
+                SkeletonBox(width: 320, height: 11),
+                SizedBox(height: 10),
+                SkeletonBox(width: 240, height: 11),
+              ],
+            ),
           )
         else if (_result != null)
           _ResultLayout(result: _result!, fetchedAt: _resultFetchedAt!)
@@ -655,22 +666,8 @@ class _RelayMessage extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: message));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Mensagem copiada.')),
-                );
-              },
-              icon: const Icon(Icons.copy, size: 14),
-              label: const Text('Copiar mensagem'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                textStyle: const TextStyle(fontSize: 10),
-              ),
+            child: CopyButton(
+              onCopy: () => Clipboard.setData(ClipboardData(text: message)),
             ),
           ),
           if (notices.isNotEmpty) ...[

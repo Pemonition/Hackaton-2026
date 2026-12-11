@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -19,9 +20,17 @@ import java.util.Set;
 public final class Topology {
     public enum NodeType { OLT, PON, CTO, AREA }
 
-    public record Node(String id, NodeType type, String name, String parentId, String areaId, List<String> customerIds) {}
+    public record Node(String id, NodeType type, String name, String parentId, String areaId,
+                       List<String> customerIds, double latitude, double longitude) {
+        public Node(String id, NodeType type, String name, String parentId, String areaId, List<String> customerIds) {
+            this(id, type, name, parentId, areaId, customerIds, BASE_LATITUDE, BASE_LONGITUDE);
+        }
+    }
 
     public record Customer(String id, String name, String phone, String ctoId, String ponId, String oltId, String areaId) {}
+
+    private static final double BASE_LATITUDE = -26.9194;
+    private static final double BASE_LONGITUDE = -49.0661;
 
     private static final String[] AREA_NAMES = {
             "Vila Aurora", "Jardim das Palmeiras", "Bairro Horizonte", "Vale Verde",
@@ -36,10 +45,17 @@ public final class Topology {
 
     public static Topology generate(SignalxProperties properties) {
         var topology = new Topology();
+        var coordRandom = new Random(properties.seed() ^ 0x517cc1b727220a95L);
         var areaCount = AREA_NAMES.length;
+        var areaLat = new double[areaCount];
+        var areaLng = new double[areaCount];
         var areaCustomers = new LinkedHashMap<String, List<String>>();
         for (var a = 0; a < areaCount; a++) {
             areaCustomers.put(areaId(a), new ArrayList<>());
+            var row = a / 4;
+            var col = a % 4;
+            areaLat[a] = BASE_LATITUDE + (1 - row) * 0.020 + (coordRandom.nextDouble() - 0.5) * 0.005;
+            areaLng[a] = BASE_LONGITUDE + (col - 1.5) * 0.022 + (coordRandom.nextDouble() - 0.5) * 0.006;
         }
 
         var ctoCustomers = new LinkedHashMap<String, List<String>>();
@@ -53,9 +69,13 @@ public final class Topology {
         for (var o = 1; o <= properties.olts(); o++) {
             var oltId = "OLT-%02d".formatted(o);
             oltCustomers.put(oltId, new ArrayList<>());
+            var oltLatSum = 0.0;
+            var oltLngSum = 0.0;
             for (var p = 1; p <= properties.ponsPerOlt(); p++, ponIndex++) {
                 var ponId = "PON-%02d-%02d".formatted(o, p);
                 ponCustomers.put(ponId, new ArrayList<>());
+                var ponLatSum = 0.0;
+                var ponLngSum = 0.0;
                 for (var c = 1; c <= properties.ctosPerPon(); c++) {
                     var ctoId = "CTO-%02d-%02d-%02d".formatted(o, p, c);
                     // Each PON is split in two halves; consecutive halves are grouped into areas.
@@ -70,19 +90,29 @@ public final class Topology {
                         topology.customers.put(id, new Customer(id, "Cliente %05d".formatted(customerIndex), phone, ctoId, ponId, oltId, areaId));
                         list.add(id);
                     }
+                    var ctoLat = areaLat[area] + (coordRandom.nextDouble() - 0.5) * 0.011;
+                    var ctoLng = areaLng[area] + (coordRandom.nextDouble() - 0.5) * 0.012;
+                    ponLatSum += ctoLat;
+                    ponLngSum += ctoLng;
                     ctoCustomers.put(ctoId, list);
-                    topology.nodes.put(ctoId, new Node(ctoId, NodeType.CTO, "CTO %02d-%02d-%02d".formatted(o, p, c), ponId, areaId, List.copyOf(list)));
+                    topology.nodes.put(ctoId, new Node(ctoId, NodeType.CTO, "CTO %02d-%02d-%02d".formatted(o, p, c), ponId, areaId, List.copyOf(list), ctoLat, ctoLng));
                     ponCustomers.get(ponId).addAll(list);
                     oltCustomers.get(oltId).addAll(list);
                     areaCustomers.get(areaId).addAll(list);
                 }
-                topology.nodes.put(ponId, new Node(ponId, NodeType.PON, "Porta PON %02d/%02d".formatted(o, p), oltId, null, List.copyOf(ponCustomers.get(ponId))));
+                var ctoDiv = Math.max(1, properties.ctosPerPon());
+                var ponLat = ponLatSum / ctoDiv;
+                var ponLng = ponLngSum / ctoDiv;
+                oltLatSum += ponLat;
+                oltLngSum += ponLng;
+                topology.nodes.put(ponId, new Node(ponId, NodeType.PON, "Porta PON %02d/%02d".formatted(o, p), oltId, null, List.copyOf(ponCustomers.get(ponId)), ponLat, ponLng));
             }
-            topology.nodes.put(oltId, new Node(oltId, NodeType.OLT, "OLT %02d".formatted(o), null, null, List.copyOf(oltCustomers.get(oltId))));
+            var ponDiv = Math.max(1, properties.ponsPerOlt());
+            topology.nodes.put(oltId, new Node(oltId, NodeType.OLT, "OLT %02d".formatted(o), null, null, List.copyOf(oltCustomers.get(oltId)), oltLatSum / ponDiv, oltLngSum / ponDiv));
         }
         for (var a = 0; a < areaCount; a++) {
             var id = areaId(a);
-            topology.nodes.put(id, new Node(id, NodeType.AREA, AREA_NAMES[a], null, id, List.copyOf(areaCustomers.get(id))));
+            topology.nodes.put(id, new Node(id, NodeType.AREA, AREA_NAMES[a], null, id, List.copyOf(areaCustomers.get(id)), areaLat[a], areaLng[a]));
         }
         topology.nodes.values().forEach(node -> topology.customerSets.put(node.id(), new HashSet<>(node.customerIds())));
         return topology;

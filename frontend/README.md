@@ -8,4 +8,4 @@ flutter analyze
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
-For production, the container build injects the same-origin API URL. When running a separate local Flutter server, set `API_BASE_URL` to the local Java API URL. Authentication tokens are kept in memory and are cleared on refresh.
+For production, the container build injects the same-origin API URL. When running a separate local Flutter server, set `API_BASE_URL` to the local Java API URL. The JWT is persisted with `shared_preferences` (in `localStorage` on web) and revalidated through `/api/me` when the app starts. Signing out or receiving a `401` clears the saved token.

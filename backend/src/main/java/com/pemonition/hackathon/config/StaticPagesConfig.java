@@ -12,7 +12,7 @@ class StaticPagesConfig implements WebMvcConfigurer {
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/pitch/").setViewName("forward:/pitch/index.html");
         registry.addViewController("/hub/").setViewName("forward:/hub/index.html");
-        registry.addViewController("/hub/apresentacao/").setViewName("forward:/hub/apresentacao/index.html");
+        registry.addViewController("/hub/apresentacao/").setViewName("forward:/hub/apresentacao/presentation.html");
         registry.addRedirectViewController("/hub", "/hub/");
     }
 }

@@ -11,6 +11,24 @@
 
 Render currently uses its default TCP port health probe. The API also exposes `GET /health/live` and `GET /health/ready`; the latter checks database readiness and can be selected as an HTTP health path from Render service settings.
 
+## Real queue on Render (CloudAMQP)
+
+By default Render runs one process with an in-memory queue (`SIGNALX_QUEUE=memory`). To send the events through a
+real RabbitMQ without paying for extra services, use a free CloudAMQP instance (plan "Little Lemur") in a US-East
+region and add these to Render's environment (values from the CloudAMQP instance page, never committed):
+
+| Variable | Value |
+|---|---|
+| `SIGNALX_QUEUE` | `rabbitmq` |
+| `RABBITMQ_HOST` | the instance host (e.g. `xxx.rmq.cloudamqp.com`) |
+| `RABBITMQ_PORT` | `5671` |
+| `RABBITMQ_SSL` | `true` |
+| `RABBITMQ_USERNAME` / `RABBITMQ_VHOST` | the instance user (it is also the vhost) |
+| `RABBITMQ_PASSWORD` | the instance password (secret) |
+
+The simulator and detector still share one Render process (both flags stay `true`), but every event goes
+simulator → RabbitMQ → detector, and the CloudAMQP console shows the queue traffic. Remove `SIGNALX_QUEUE` to go back.
+
 ## GitHub flow
 
 GitHub Actions runs a Maven package build, Flutter analysis and web build, and a production Docker build on pushes and pull requests. The shared workflow is pull requests into `main`; the verified Render service tracks `main` with auto-deploy enabled.

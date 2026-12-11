@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
@@ -12,9 +14,12 @@ final String apiBaseUrl =
 
 /// Thin JSON client for the SignalX API. Every panel call goes through here.
 class ApiClient {
-  ApiClient(this.token);
+  ApiClient(this.token, {this.onUnauthorized});
 
   final String token;
+
+  /// Called when the API answers 401 (expired or revoked token) so the panel can return to sign-in.
+  final FutureOr<void> Function()? onUnauthorized;
 
   Map<String, String> get _headers => {
         'Authorization': 'Bearer $token',
@@ -38,11 +43,12 @@ class ApiClient {
     return _decode(response);
   }
 
-  dynamic _decode(http.Response response) {
+  Future<dynamic> _decode(http.Response response) async {
     final text = utf8.decode(response.bodyBytes);
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return text.isEmpty ? null : jsonDecode(text);
     }
+    if (response.statusCode == 401) await onUnauthorized?.call();
     var message = 'Erro ${response.statusCode}';
     try {
       final body = jsonDecode(text) as Map<String, dynamic>;
@@ -52,6 +58,30 @@ class ApiClient {
     }
     throw ApiException(response.statusCode, message);
   }
+}
+
+/// Keeps the JWT across page reloads (localStorage on the web) so F5 does not sign the user out.
+class SessionStore {
+  static const _tokenKey = 'auth.token';
+
+  static Future<String?> readToken() async =>
+      (await SharedPreferences.getInstance()).getString(_tokenKey);
+
+  static Future<void> saveToken(String token) async =>
+      (await SharedPreferences.getInstance()).setString(_tokenKey, token);
+
+  static Future<void> clear() async =>
+      (await SharedPreferences.getInstance()).remove(_tokenKey);
+}
+
+/// Loads the signed-in profile; returns null when the token is no longer accepted.
+Future<Map<String, dynamic>?> fetchProfile(String token) async {
+  final response = await http.get(
+    Uri.parse('$apiBaseUrl/api/me'),
+    headers: {'Authorization': 'Bearer $token'},
+  );
+  if (response.statusCode != 200) return null;
+  return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
 }
 
 class ApiException implements Exception {

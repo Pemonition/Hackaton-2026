@@ -237,6 +237,14 @@ public class IncidentService {
         jdbc.update("UPDATE incidents SET status = 'RESOLVED', resolved_at = ? WHERE id = ?", ts(now), incident.id);
         timeline(incident.id, now, "RESTORED", "Serviço normalizado: %d de %d clientes reconectados."
                 .formatted(incident.restored.size(), incident.members.size()));
+        var tickets = jdbc.queryForObject("""
+                SELECT count(*) FROM customer_contacts
+                WHERE incident_id = ? OR incident_id IN (SELECT id FROM incidents WHERE merged_into = ?)""",
+                Long.class, incident.id, incident.id);
+        if (tickets != null && tickets > 0) {
+            timeline(incident.id, now, "TICKETS_CLOSED", "%d chamado(s) do grupo encerrados juntos com a causa raiz."
+                    .formatted(tickets));
+        }
         notifyCustomers(incident, incident.members, "RESOLVED", now);
         timeline(incident.id, now, "NOTIFIED_RESOLVED", "Aviso de normalização enviado para %d clientes (%s)."
                 .formatted(incident.members.size(), CHANNEL));

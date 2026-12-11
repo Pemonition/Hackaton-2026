@@ -48,6 +48,14 @@ opens the **Ports** tab: port 8080 is the panel, 15672 the RabbitMQ UI. To show 
 port 8080 → *Port visibility* → *Public*. A codespace stops after inactivity; reopening it runs
 `docker compose up -d` again with the data kept.
 
+### Extra after the Demo Day: Central SignalX
+
+The **Central (extra)** screen shows simulated WhatsApp-style chats: customers who contact the operator get a reply
+built from the support desk's facts (massive failure, isolated outage, under analysis or online). You can also write
+as any customer. It uses fixed templates by default; to let Claude write the messages set `SIGNALX_AI_ENABLED=true`
+and `ANTHROPIC_API_KEY` (keep the key in `.env` or the host's secret store). `SIGNALX_CENTRAL_AUTO_PER_MINUTE`
+(default 4) limits automatic conversations. See [docs/ai-usage.md](docs/ai-usage.md).
+
 ## Architecture
 
 ```mermaid

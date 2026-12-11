@@ -8,6 +8,7 @@ import com.anthropic.models.messages.TextBlock;
 import com.pemonition.hackathon.signalx.central.CentralModel.Facts;
 import com.pemonition.hackathon.signalx.central.CentralModel.Line;
 import com.pemonition.hackathon.signalx.central.CentralModel.Persona;
+import com.pemonition.hackathon.signalx.central.CentralModel.UpdateKind;
 import com.pemonition.hackathon.signalx.central.CentralModel.Written;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +49,19 @@ public class ClaudeCentralWriter implements CentralWriter {
             - UNDER_ANALYSIS: diga que a queda é recente e que a rede da região está sendo analisada; prometa \
             retorno em alguns minutos, sem dar horário.
             - ONLINE: diga que a conexão aparece normal agora e sugira reiniciar o roteador se estiver lenta.
+            Responda apenas com o texto da mensagem, sem aspas e sem assinatura.""";
+
+    private static final String UPDATE_SYSTEM = """
+            Você é a atendente virtual da central SignalX, um provedor de internet por fibra óptica (simulação com \
+            dados sintéticos). A conversa com o cliente já está aberta no WhatsApp. Escreva UMA nova mensagem \
+            proativa, em português do Brasil, no máximo 2 frases, cordial e sem jargão técnico, repassando ao \
+            cliente a novidade indicada em ATUALIZAÇÃO.
+            Regras:
+            - Use SOMENTE o texto da atualização e os fatos dados. Nunca invente horário, previsão, causa, \
+            protocolo ou compensação que não estejam lá.
+            - TEAM_UPDATE: reescreva a informação da equipe de forma clara para o cliente, sem mudar o sentido.
+            - ROOT_CAUSE_FIXED: diga que a equipe corrigiu a causa e que a conexão deve voltar nos próximos minutos.
+            - CLOSED: diga que o serviço da região foi normalizado, agradeça a paciência e encerre o atendimento.
             Responda apenas com o texto da mensagem, sem aspas e sem assinatura.""";
 
     private final AnthropicClient client;
@@ -123,6 +137,29 @@ public class ClaudeCentralWriter implements CentralWriter {
                 .addUserMessage(prompt)
                 .build();
         return call(params, () -> fallback.centralReply(facts, history));
+    }
+
+    @Override
+    public Written incidentUpdate(Facts facts, UpdateKind kind, String text, List<Line> history) {
+        var prompt = """
+                FATOS:
+                - Nome do cliente: %s
+                - Ocorrência: %s
+                - Causa provável: %s
+                - Regiões afetadas: %s
+                ATUALIZAÇÃO (%s): %s
+
+                Escreva a mensagem da central.""".formatted(
+                facts.firstName(), orNone(facts.incidentCode()), orNone(facts.causeLabel()),
+                orNone(facts.incidentAreas()), kind.name(), orNone(text));
+        var params = MessageCreateParams.builder()
+                .model(agentModel)
+                .maxTokens(2048L)
+                .system(UPDATE_SYSTEM)
+                .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
+                .addUserMessage(prompt)
+                .build();
+        return call(params, () -> fallback.incidentUpdate(facts, kind, text, history));
     }
 
     @Override

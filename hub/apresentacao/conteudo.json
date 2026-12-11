@@ -292,7 +292,7 @@
   "videos": [
     {
       "id": "opening",
-      "label": "Opening explainer (35 s)",
+      "label": "Opening explainer (36 s)",
       "note": "Made with HyperFrames from HTML. No audio: Alex speaks over it.",
       "src": "videos/signalx-opening.mp4",
       "slide": "problema",

@@ -10,6 +10,7 @@
   const defaults = {};
   function hydrateDefaults() { for (const slide of deck.slides) slide.visual = {...(defaults[slide.layout] || {}),...slide.visual}; }
   hydrateDefaults();
+  const official=document.documentElement.dataset.mode==='official';
   const VIDEO_KEY='signalx-videos';
   function applyLocalVideoChoice(){try{const saved=JSON.parse(localStorage.getItem(VIDEO_KEY)||'{}');for(const v of deck.videos)if(typeof saved[v.id]==='boolean')v.enabled=saved[v.id];}catch{}}
   applyLocalVideoChoice();
@@ -101,15 +102,17 @@
   function download(filename,content,type) {
     const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
-  function downloadHTML() {
+  function downloadHTML(asOfficial=false) {
     if($('editor').open&&!applyEdits())return;
     const clone=document.documentElement.cloneNode(true);
+    if(asOfficial===true)clone.dataset.mode='official';else delete clone.dataset.mode;
     clone.querySelector('#deck-data').textContent=DeckContent.serialize(deck);clone.querySelector('#edit-status').textContent='';
     clone.querySelectorAll('dialog').forEach(d=>d.removeAttribute('open'));
     clone.querySelector('#download-button').textContent='Download HTML';clone.querySelector('#toast').classList.remove('visible');
     clone.querySelector('#slide-root').innerHTML='';clone.querySelector('#map-root').innerHTML='';clone.querySelector('#map-root').hidden=true;
     clone.querySelector('#speaker-notes').hidden=true;clone.classList.remove('no-print-notes');
-    download('SignalX-Apresentacao.html','<!doctype html>\n'+clone.outerHTML,'text/html;charset=utf-8');
+    download(asOfficial===true?'SignalX-Presentation.html':'SignalX-Apresentacao.html','<!doctype html>\n'+clone.outerHTML,'text/html;charset=utf-8');
+    if(asOfficial===true){notify('Official presentation downloaded (no editing bar).');return;}
     dirty=false;$('download-button').textContent='Download HTML';notify('HTML copy created. Check your downloads folder.');
   }
   function openOutline() {
@@ -118,7 +121,7 @@
   }
   $('map-button').onclick=openMap;$('route-button').onclick=()=>{mode='slides';render();};$('notes-button').onclick=toggleNotes;$('close-notes').onclick=toggleNotes;
   $('previous').onclick=()=>go(current-1);$('next').onclick=()=>go(mode==='map'?0:current+1);
-  $('edit-button').onclick=()=>{fillEditor();$('editor').showModal();};$('download-button').onclick=downloadHTML;$('download-edited').onclick=downloadHTML;
+  $('edit-button').onclick=()=>{fillEditor();$('editor').showModal();};$('download-button').onclick=()=>downloadHTML();$('download-edited').onclick=()=>downloadHTML();$('download-official').onclick=()=>{$('options').close();downloadHTML(true);};
   $('editor-form').onsubmit=event=>{event.preventDefault();applyEdits();};$('edit-slide').onchange=()=>{current=Number($('edit-slide').value);mode='slides';render();fillEditor();$('edit-status').textContent='';};
   $('move-up').onclick=()=>{if(!applyEdits())return;remember();[deck.slides[current-1],deck.slides[current]]=[deck.slides[current],deck.slides[current-1]];current--;markDirty();render();fillEditor();};
   $('move-down').onclick=()=>{if(!applyEdits())return;remember();[deck.slides[current+1],deck.slides[current]]=[deck.slides[current],deck.slides[current+1]];current++;markDirty();render();fillEditor();};
@@ -131,12 +134,12 @@
   $('video-dialog').addEventListener('close',()=>{const el=$('video-el');el.pause();el.removeAttribute('src');el.load();});
   document.addEventListener('click',event=>{const close=event.target.closest('[data-close]');if(close)$(close.dataset.close).close();const map=event.target.closest('[data-map]');if(map)openMap();const vid=event.target.closest('[data-video]');if(vid)playVideo(vid.dataset.video);const next=event.target.closest('[data-next]');if(next)go(current+1);const target=event.target.closest('[data-go]');if(target){const dialog=target.closest('dialog');if(dialog)dialog.close();go(Number(target.dataset.go));}});
   document.addEventListener('keydown',event=>{const target=event.target.closest?.('[data-go]');if(target&&['Enter',' '].includes(event.key)){event.preventDefault();target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||document.querySelector('dialog[open]'))return;
-    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>$('edit-button').click(),v:()=>{const v=slideVideos(deck.slides[current])[0];if(v&&mode!=='map')playVideo(v.id);}};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
+    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>{if(!official)$('edit-button').click();},o:()=>{fillVideoOptions();$('options').showModal();},f:()=>$('fullscreen').click(),v:()=>{const v=slideVideos(deck.slides[current])[0];if(v&&mode!=='map')playVideo(v.id);}};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
   $('fullscreen').onclick=async()=>{try{$('options').close();if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{notify('Full screen unavailable. Use F11 in the browser.');}};
   $('print').onclick=()=>{$('options').close();window.print();};
   window.addEventListener('beforeprint',()=>{document.documentElement.classList.toggle('no-print-notes',!$('print-notes').checked);$('slide-root').hidden=false;$('slide-root').innerHTML=deck.slides.map((s,i)=>renderSlide(s,i,true)).join('');});
   window.addEventListener('afterprint',()=>{document.documentElement.classList.remove('no-print-notes');render(false);});
-  window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('beforeunload',event=>{if(dirty&&!official){event.preventDefault();event.returnValue='';}});
   function fromHash() {const id=location.hash.slice(1);if(id==='mapa'){mode='map';}else{const index=deck.slides.findIndex(s=>s.id===id);if(index>=0){current=index;mode='slides';}}render(false);}
   addEventListener('hashchange',fromHash);fromHash();
 })();

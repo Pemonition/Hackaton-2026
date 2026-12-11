@@ -154,7 +154,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             ErrorBanner(_error!, onRetry: refresh),
-            const Text(
+            Text(
               'Não foi possível carregar os dados do painel.',
               style: TextStyle(color: mutedInk),
             ),
@@ -198,7 +198,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -206,8 +206,8 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
                     'MONITORAMENTO DE REDE',
                     style: TextStyle(
                       color: accent,
-                      fontSize: 9,
-                      letterSpacing: 1.1,
+                      fontSize: 12,
+                      letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -224,7 +224,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
                   SizedBox(height: 4),
                   Text(
                     'Rede de fibra no Vale do Itajaí, Santa Catarina.',
-                    style: TextStyle(color: mutedInk, fontSize: 11),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                 ],
               ),
@@ -345,8 +345,8 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
             padding: EdgeInsets.zero,
             foregroundColor: accent,
             textStyle: const TextStyle(
-              fontSize: 10,
-              letterSpacing: 0.8,
+              fontSize: 12,
+              letterSpacing: 0.6,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -363,7 +363,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
                       Flexible(
                         child: Text(
                           '${incident['code']}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: ink,
                             fontSize: 24,
                             fontWeight: FontWeight.w700,
@@ -383,7 +383,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
                   const SizedBox(height: 2),
                   Text(
                     'Detalhe do incidente · ${incident['areaNames']}',
-                    style: const TextStyle(color: mutedInk, fontSize: 11),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                 ],
               ),
@@ -439,7 +439,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
               const SizedBox(height: 10),
               Text(
                 'Nó raiz: ${incident['rootNodeName']} (${incident['rootNodeId']}) · ${incident['rootNodeType']}',
-                style: const TextStyle(color: mutedInk, fontSize: 11),
+                style: TextStyle(color: mutedInk, fontSize: 12),
               ),
               if (restoration != null) ...[
                 const SizedBox(height: 10),
@@ -498,24 +498,24 @@ class _FieldOrderLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.engineering_outlined, color: accent, size: 16),
+          Icon(Icons.engineering_outlined, color: accent, size: 16),
           const SizedBox(width: 7),
           Expanded(
             child: Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(
+                  TextSpan(
                     text: 'ORDEM DE CAMPO SUGERIDA  ',
                     style: TextStyle(
                       color: accent,
-                      fontSize: 9,
+                      fontSize: 12,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   TextSpan(
                     text: '${order['team']} → ${order['location']}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -523,7 +523,7 @@ class _FieldOrderLine extends StatelessWidget {
                   ),
                   TextSpan(
                     text: '\n${order['reason']}',
-                    style: const TextStyle(color: mutedInk, fontSize: 10),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                 ],
               ),
@@ -548,10 +548,10 @@ class _Fact extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: mutedInk,
-              fontSize: 9,
-              letterSpacing: 0.7,
+              fontSize: 12,
+              letterSpacing: 0.6,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -600,9 +600,9 @@ class _IncidentTable extends StatelessWidget {
                 'ocorrência aberta',
                 'ocorrências abertas',
               ),
-              trailing: const Text(
+              trailing: Text(
                 'Por severidade',
-                style: TextStyle(color: mutedInk, fontSize: 11),
+                style: TextStyle(color: mutedInk, fontSize: 12),
               ),
             ),
           ),
@@ -617,7 +617,7 @@ class _IncidentTable extends StatelessWidget {
           else ...[
             if (!compact)
               Container(
-                color: const Color(0xfff7f9fa),
+                color: subtleSurface,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -650,16 +650,16 @@ class _IncidentTable extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
                 child: Text(
                   '${plural(incidents.length - visible.length, 'ocorrência recente também disponível', 'ocorrências recentes também disponíveis')} na lista.',
-                  style: const TextStyle(color: mutedInk, fontSize: 11),
+                  style: TextStyle(color: mutedInk, fontSize: 12),
                 ),
               ),
           ],
           const Divider(height: 1),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Text(
               'Horários em BRT · duração desde a detecção',
-              style: TextStyle(color: mutedInk, fontSize: 10),
+              style: TextStyle(color: mutedInk, fontSize: 12),
             ),
           ),
         ],
@@ -695,9 +695,9 @@ class _TableLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         text,
         textAlign: align,
-        style: const TextStyle(
+        style: TextStyle(
           color: mutedInk,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.3,
         ),
@@ -741,7 +741,7 @@ class _IncidentRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '${incident['code']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: accent,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -755,13 +755,13 @@ class _IncidentRow extends StatelessWidget {
                   until: status == 'ACTIVE' ? pulseUntil : null,
                 ),
                   const SizedBox(width: 5),
-                  const Icon(Icons.chevron_right, size: 17, color: mutedInk),
+                  Icon(Icons.chevron_right, size: 17, color: mutedInk),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
                 '${incident['causeLabel']} · ${incident['rootNodeName']}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: ink,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -770,7 +770,7 @@ class _IncidentRow extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 '${incident['areaNames']} · $affected clientes · ${duration < 1 ? '<1' : duration} min',
-                style: const TextStyle(color: mutedInk, fontSize: 12),
+                style: TextStyle(color: mutedInk, fontSize: 12),
               ),
             ],
           ),
@@ -782,7 +782,7 @@ class _IncidentRow extends StatelessWidget {
       hoverColor: accent.withValues(alpha: 0.05),
       mouseCursor: SystemMouseCursors.click,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: panelBorder)),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -792,7 +792,7 @@ class _IncidentRow extends StatelessWidget {
               flex: 15,
               child: Text(
                 '${incident['code']}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: accent,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -817,7 +817,7 @@ class _IncidentRow extends StatelessWidget {
                 '${incident['causeLabel']}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: ink, fontSize: 12),
+                style: TextStyle(color: ink, fontSize: 12),
               ),
             ),
             Expanded(
@@ -829,11 +829,11 @@ class _IncidentRow extends StatelessWidget {
                     '${incident['areaNames']}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: ink, fontSize: 12),
+                    style: TextStyle(color: ink, fontSize: 12),
                   ),
                   Text(
                     '${incident['rootNodeName']}',
-                    style: const TextStyle(color: mutedInk, fontSize: 11),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                 ],
               ),
@@ -843,7 +843,7 @@ class _IncidentRow extends StatelessWidget {
               child: Text(
                 formatCount(affected),
                 textAlign: TextAlign.right,
-                style: const TextStyle(
+                style: TextStyle(
                   color: ink,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -856,7 +856,7 @@ class _IncidentRow extends StatelessWidget {
               child: Text(
                 '${duration < 1 ? '<1' : duration} min',
                 textAlign: TextAlign.right,
-                style: const TextStyle(
+                style: TextStyle(
                   color: ink,
                   fontSize: 13,
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -868,7 +868,7 @@ class _IncidentRow extends StatelessWidget {
               child: Text(
                 formatTime(incident['firstEventAt'] as String?),
                 textAlign: TextAlign.right,
-                style: const TextStyle(
+                style: TextStyle(
                   color: ink,
                   fontSize: 13,
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -944,7 +944,7 @@ class _RecentActivity extends StatelessWidget {
                                   '${raw['message']}',
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: ink,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -954,9 +954,9 @@ class _RecentActivity extends StatelessWidget {
                               const SizedBox(width: 6),
                               Text(
                                 formatTime(raw['at'] as String?),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: mutedInk,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
@@ -964,9 +964,9 @@ class _RecentActivity extends StatelessWidget {
                           ),
                           Text(
                             '${detail?['incident']?['code'] ?? ''}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: mutedInk,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -1027,7 +1027,7 @@ class _NetworkMap extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xfff7f9fa),
+                        color: subtleSurface,
                         border: Border.all(color: panelBorder),
                         borderRadius: BorderRadius.circular(5),
                       ),
@@ -1048,23 +1048,23 @@ class _NetworkMap extends StatelessWidget {
                                   '${item['rootNodeName']}  →  ${item['areaNames']}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: ink,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 Text(
                                   '${item['code']} · ${formatCount((item['affectedCount'] as num).toInt())} clientes',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: mutedInk,
-                                    fontSize: 9,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right,
                             color: mutedInk,
                             size: 16,
@@ -1089,7 +1089,7 @@ class _Legend extends StatelessWidget {
         children: [
           Icon(Icons.circle, color: color, size: 6),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(color: mutedInk, fontSize: 9)),
+          Text(label, style: TextStyle(color: mutedInk, fontSize: 12)),
         ],
       );
 }
@@ -1124,13 +1124,13 @@ class _TimelinePanel extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xfff7f9fa),
+                  color: subtleSurface,
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.mail_outline, color: accent, size: 15),
                         SizedBox(width: 6),
@@ -1138,7 +1138,7 @@ class _TimelinePanel extends StatelessWidget {
                           'Aviso enviado aos clientes',
                           style: TextStyle(
                             color: ink,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1147,9 +1147,9 @@ class _TimelinePanel extends StatelessWidget {
                     const SizedBox(height: 6),
                     SelectableText(
                       customerMessage!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: mutedInk,
-                        fontSize: 11,
+                        fontSize: 12,
                         height: 1.4,
                       ),
                     ),
@@ -1183,9 +1183,9 @@ class _TimelineItem extends StatelessWidget {
             width: 56,
             child: Text(
               formatTime(entry['at'] as String?),
-              style: const TextStyle(
+              style: TextStyle(
                 color: mutedInk,
-                fontSize: 10,
+                fontSize: 12,
                 fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
@@ -1214,7 +1214,7 @@ class _TimelineItem extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 14),
               child: Text(
                 '${entry['message']}',
-                style: const TextStyle(color: ink, fontSize: 11, height: 1.4),
+                style: TextStyle(color: ink, fontSize: 12, height: 1.4),
               ),
             ),
           ),
@@ -1251,7 +1251,7 @@ class _AffectedPanel extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '${formatCount(affected)} afetados',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: ink,
                         fontWeight: FontWeight.w700,
                         fontSize: 18,
@@ -1260,7 +1260,7 @@ class _AffectedPanel extends StatelessWidget {
                   ),
                   Text(
                     '$restored normalizados',
-                    style: const TextStyle(color: statusNormal, fontSize: 10),
+                    style: TextStyle(color: statusNormal, fontSize: 12),
                   ),
                 ],
               ),
@@ -1288,9 +1288,9 @@ class _AffectedPanel extends StatelessWidget {
                         Expanded(
                           child: Text(
                             '${customer['customerId']}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: ink,
-                              fontSize: 10,
+                              fontSize: 12,
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
@@ -1303,7 +1303,7 @@ class _AffectedPanel extends StatelessWidget {
                             color: customer['restoredAt'] == null
                                 ? statusCritical
                                 : statusNormal,
-                            fontSize: 9,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -1327,19 +1327,19 @@ class _AffectedPanel extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.hub_outlined, color: accent, size: 18),
+                  Icon(Icons.hub_outlined, color: accent, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '${incident['rootNodeName']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: ink,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const Pill('Sem sinal', color: statusCritical),
+                  Pill('Sem sinal', color: statusCritical),
                 ],
               ),
             ],

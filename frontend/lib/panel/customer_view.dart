@@ -98,17 +98,17 @@ class _CustomerViewState extends State<CustomerView> with Polling {
       padding: const EdgeInsets.all(22),
       children: [
         if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
-        const Text(
+        Text(
           'VISÃO DO CLIENTE (SIMULADA)',
           style: TextStyle(
             color: accent,
-            fontSize: 9,
-            letterSpacing: 1.1,
+            fontSize: 12,
+            letterSpacing: 0.6,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'O que o cliente vê',
           style: TextStyle(
             color: ink,
@@ -118,10 +118,10 @@ class _CustomerViewState extends State<CustomerView> with Polling {
           ),
         ),
         const SizedBox(height: 3),
-        const Text(
+        Text(
           'Escolha um cliente fictício e abra um chamado: o agente de triagem vincula o chamado à causa raiz e '
           'o agente de acompanhamento responde e avisa quando o serviço volta. Clientes e mensagens são simulados.',
-          style: TextStyle(color: mutedInk, fontSize: 11),
+          style: TextStyle(color: mutedInk, fontSize: 12),
         ),
         const SizedBox(height: 14),
         if (wide)
@@ -192,7 +192,7 @@ class _Picker extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Sugestões',
               style: TextStyle(
                 color: ink,
@@ -201,9 +201,9 @@ class _Picker extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            const Text(
+            Text(
               'Injete uma falha no Simulador para ver clientes afetados aqui.',
-              style: TextStyle(color: mutedInk, fontSize: 11),
+              style: TextStyle(color: mutedInk, fontSize: 12),
             ),
             const SizedBox(height: 8),
             for (final suggestion in suggestions)
@@ -238,7 +238,7 @@ class _SuggestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final affected = (suggestion['hint'] as String? ?? '').startsWith('Afetado');
     return Material(
-      color: selected ? const Color(0xffe8f1f1) : pageBackground,
+      color: selected ? accentSoft : pageBackground,
       borderRadius: BorderRadius.circular(6),
       child: InkWell(
         borderRadius: BorderRadius.circular(6),
@@ -261,7 +261,7 @@ class _SuggestionTile extends StatelessWidget {
                       '${suggestion['customerId']} · ${suggestion['name']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: ink,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -271,7 +271,7 @@ class _SuggestionTile extends StatelessWidget {
                       '${suggestion['hint']} · ${suggestion['area']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: mutedInk, fontSize: 11),
+                      style: TextStyle(color: mutedInk, fontSize: 12),
                     ),
                   ],
                 ),
@@ -303,7 +303,8 @@ class _Phone extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: ink,
+        // Device bezel: stays dark in both themes, like a real phone.
+        color: lightPalette.ink,
         borderRadius: BorderRadius.circular(28),
       ),
       child: Container(
@@ -317,7 +318,7 @@ class _Phone extends StatelessWidget {
             ? Center(
                 child: loading
                     ? const CircularProgressIndicator()
-                    : const Padding(
+                    : Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
                           'Escolha um cliente para ver o app dele.',
@@ -359,7 +360,7 @@ class _PhoneContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          color: accent,
+          color: accentFill,
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,14 +375,14 @@ class _PhoneContent extends StatelessWidget {
               ),
               Text(
                 '${data['customerId']} · ${data['area']}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
               const SizedBox(height: 10),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: panelCard,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -407,9 +408,9 @@ class _PhoneContent extends StatelessWidget {
                           if (group != null)
                             Text(
                               'Falha $group já identificada${estimate == null ? '' : ' · $estimate'}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: mutedInk,
-                                fontSize: 11,
+                                fontSize: 12,
                               ),
                             ),
                         ],
@@ -427,7 +428,7 @@ class _PhoneContent extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: Row(
               children: [
-                const Icon(Icons.confirmation_number_outlined,
+                Icon(Icons.confirmation_number_outlined,
                     size: 16, color: mutedInk),
                 const SizedBox(width: 6),
                 Expanded(
@@ -447,7 +448,7 @@ class _PhoneContent extends StatelessWidget {
           ),
         Expanded(
           child: chat.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
@@ -505,7 +506,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: mine ? accent : panelCard,
+          color: mine ? accentFill : panelCard,
           borderRadius: BorderRadius.circular(10),
           border: mine ? null : Border.all(color: panelBorder),
         ),
@@ -515,9 +516,9 @@ class _Bubble extends StatelessWidget {
             if (!mine)
               Text(
                 'Agente SignalX · ${message['channel']}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: accent,
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -533,7 +534,7 @@ class _Bubble extends StatelessWidget {
               formatTime(message['at'] as String?),
               style: TextStyle(
                 color: mine ? Colors.white70 : mutedInk,
-                fontSize: 9,
+                fontSize: 12,
               ),
             ),
           ],

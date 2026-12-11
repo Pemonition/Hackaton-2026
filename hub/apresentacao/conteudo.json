@@ -288,5 +288,23 @@
       "source": "README.md · Limitations",
       "visual": {}
     }
+  ],
+  "videos": [
+    {
+      "id": "opening",
+      "label": "Opening explainer (35 s)",
+      "note": "Made with HyperFrames from HTML. No audio: Alex speaks over it.",
+      "src": "videos/signalx-opening.mp4",
+      "slide": "problema",
+      "enabled": true
+    },
+    {
+      "id": "demo",
+      "label": "Demo video · plan B (1:50)",
+      "note": "Recorded walkthrough of the live panel, no audio. Use it if Render or the network fails; narrate over it.",
+      "src": "videos/signalx-demo.mp4",
+      "slide": "demo",
+      "enabled": true
+    }
   ]
 }

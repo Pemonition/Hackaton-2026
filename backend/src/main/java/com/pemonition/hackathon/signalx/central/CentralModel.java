@@ -48,8 +48,17 @@ public final class CentralModel {
         }
     }
 
-    /** {@code from}: CUSTOMER, CENTRAL or SMS. {@code ai}: written by Claude (false = fixed template). */
-    public record Line(Instant at, String from, String text, boolean ai) {}
+    /**
+     * {@code from}: CUSTOMER, CENTRAL or SMS. {@code ai}: written by Claude (false = fixed template).
+     * {@code source}: {@value #LOCAL_AGENT} when Claude on the presenter's PC wrote it (demo bridge), else null.
+     */
+    public record Line(Instant at, String from, String text, boolean ai, String source) {
+        public static final String LOCAL_AGENT = "LOCAL_AGENT";
+
+        public Line(Instant at, String from, String text, boolean ai) {
+            this(at, from, text, ai, null);
+        }
+    }
 
     /**
      * {@code source}: AUTO (a contact from the simulator) or MANUAL (typed by the presenter).

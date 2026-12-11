@@ -22,6 +22,9 @@ Added after the Demo Day (tag `demo-day-2026-12-11` marks the presented version)
   customer, Claude Opus 5.5 (low effort) writes the desk's reply under rules that forbid inventing facts.
 - Off by default. Without the flag or key, and on any failure or refusal, fixed templates are used. Messages are
   simulated: nothing is sent to real WhatsApp or SMS. Only synthetic customer data reaches the API.
+- Optional, off by default, demo only: with `SIGNALX_LOCAL_AGENT_ENABLED=true`, a local bridge (`tools/local-agent`)
+  lets Claude Haiku on the presenter's own PC (Claude Code CLI, his login) add a personalised follow-up after the
+  instant template reply. Otherwise templates (or the API path above) answer; real deployments would use an API key.
 
 ## In development
 

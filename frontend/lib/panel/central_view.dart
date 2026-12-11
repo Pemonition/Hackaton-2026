@@ -137,11 +137,17 @@ class _CentralViewState extends State<CentralView> with Polling {
       if (incident['incidentId'] == _incidentId) selected = incident;
     }
     final kept = (feed?['keptConversations'] as num?)?.toInt() ?? 0;
+    final localAgent =
+        (feed?['localAgent'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final localAgentOn = localAgent['enabled'] == true;
+    final localAgentConnected = localAgent['connected'] == true;
     return ListView(
       padding: const EdgeInsets.all(22),
       children: [
         if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 6,
           children: [
             Text(
               'CENTRAL SIGNALX · EXTRA PÓS-DEMO',
@@ -159,6 +165,16 @@ class _CentralViewState extends State<CentralView> with Polling {
                   : 'Modelos fixos (IA desligada)',
               color: aiActive ? statusNormal : mutedInk,
             ),
+            // Demo-only bridge: Claude on the presenter's PC adds a follow-up.
+            if (localAgentOn) ...[
+              const SizedBox(width: 8),
+              Pill(
+                localAgentConnected
+                    ? 'Agente local: conectado · ${localAgent['replies'] ?? 0} respostas'
+                    : 'Agente local: desligado',
+                color: localAgentConnected ? statusNormal : mutedInk,
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 4),
@@ -759,7 +775,12 @@ class _ChatLine extends StatelessWidget {
       'SMS' => 'SMS automático (simulado)',
       _ => 'Central SignalX',
     };
-    final ai = line['ai'] == true ? ' · IA' : '';
+    final localAgent = line['source'] == 'LOCAL_AGENT';
+    final ai = localAgent
+        ? ' · Claude (agente local)'
+        : line['ai'] == true
+            ? ' · IA'
+            : '';
     return Align(
       alignment: customer ? Alignment.centerLeft : Alignment.centerRight,
       child: Container(

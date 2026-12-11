@@ -33,6 +33,7 @@
 
 .video-launch{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.video-launch button{padding:11px 16px;border-radius:4px;font-size:14px}.cover .video-launch{grid-column:1/-1}#video-dialog{width:min(1280px,96vw);max-width:96vw}#video-el{display:block;width:100%;max-height:74svh;background:#000;border-radius:6px}@media print{.video-launch{display:none!important}}
 [data-mode=official] .toolbar{display:none}[data-mode=official] .slide{min-height:calc(100svh - 78px)}
+.demo-qr h3{margin-bottom:4px}.demo-qr p.qr-maker{margin:0 0 14px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 
 .brand-mark{padding:0;background:transparent}.brand-mark svg,.brand-mark img{display:block;width:100%;height:100%;border-radius:7px}.cover-logo{display:block;height:clamp(120px,16vh,190px);width:auto;border-radius:16px;margin-bottom:22px;box-shadow:0 18px 50px #0d1b2a40}</style>
 </head>
@@ -493,7 +494,7 @@ const BrandLogo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2Yz
   function demoQr() {
     if(!deck.demoUrl)return '';
     const matching=DeckContent.safeUrl(deck.demoUrl)===DeckContent.safeUrl(DemoQr.url);
-    return `<aside class="demo-qr"><h3>Try SignalX live</h3>${matching?`<a class="qr-link" href="${h(deck.demoUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open SignalX to try it"><img src="${h(DemoQr.dataUrl)}" width="512" height="512" alt="QR code to open SignalX" /></a>`:'<p>The link changed. Use the address below; the QR code needs updating.</p>'}<a class="qr-address" href="${h(deck.demoUrl)}" target="_blank" rel="noopener noreferrer">${h(deck.demoUrl.replace(/^https?:\/\//,''))}</a><p>Point your phone camera here.<br>Sign in with the demo account and try the customer view.</p></aside>`;
+    return `<aside class="demo-qr"><h3>Try Red Signal Alert live</h3><p class="qr-maker">by team SignalX</p>${matching?`<a class="qr-link" href="${h(deck.demoUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open Red Signal Alert to try it"><img src="${h(DemoQr.dataUrl)}" width="512" height="512" alt="QR code to open Red Signal Alert" /></a>`:'<p>The link changed. Use the address below; the QR code needs updating.</p>'}<a class="qr-address" href="${h(deck.demoUrl)}" target="_blank" rel="noopener noreferrer">${h(deck.demoUrl.replace(/^https?:\/\//,''))}</a><p>Point your phone camera here.<br>Sign in with the demo account and try the customer view.</p></aside>`;
   }
   function architecture(slide) {
     return `<div class="chain">${slide.points.map((p,i)=>{const [a,b]=splitLabel(p);return `${i?'<span class="chain-arrow" aria-hidden="true">→</span>':''}<div class="chain-node"><strong>${h(a)}</strong><small>${h(b)}</small></div>`;}).join('')}</div><p class="takeaway">${visual(slide,'caption','')}</p>`;

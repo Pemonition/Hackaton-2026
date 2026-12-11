@@ -53,7 +53,7 @@
   }
   function renderSlide(slide,index,print=false) {
     let content;
-    if (slide.layout === 'cover') content=`<div><span class="opening-label">Detect · Group · Notify</span><h1>${h(slide.title)}</h1><p class="lead">${h(slide.lead).replace(/\n/g,'<br>')}</p><p class="team">${h(deck.team)}</p><div class="cover-route"><button class="solid" data-next>Start presentation →</button><button data-map>Explore the map</button></div></div><div class="cover-qr">${demoQr()}</div>`;
+    if (slide.layout === 'cover') content=`<div><img class="cover-logo" src="${BrandLogo}" alt="SignalX — Intelligent signal and fault detection"><span class="opening-label">Detect · Group · Notify</span><h1>${h(slide.title)}</h1><p class="lead">${h(slide.lead).replace(/\n/g,'<br>')}</p><p class="team">${h(deck.team)}</p><div class="cover-route"><button class="solid" data-next>Start presentation →</button><button data-map>Explore the map</button></div></div><div class="cover-qr">${demoQr()}</div>`;
     else content=slideHeader(slide,index)+`<div class="stage-body">${body(slide)}</div>`;
     const note=print ? `<aside class="print-note"><h3>${h(slide.speaker)} · ${Math.round(slide.seconds)} s</h3><p>${h(slide.notes)}</p><p>Sources: ${h(slide.source)} · Code ${h(deck.reference)}</p></aside>` : '';
     return `<article class="slide ${slide.layout === 'cover' ? 'cover' : ''}" aria-label="Screen ${index+1}: ${h(slide.title)}">${content}${print?'':videoButtons(slide)}${note}</article>`;

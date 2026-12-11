@@ -8,11 +8,14 @@ const read=name=>readFile(join(root,name),'utf8');
 const content=createRequire(import.meta.url)('./content-core.cjs');
 const data=content.validate(JSON.parse(await read('conteudo.json')));
 const qr=JSON.parse(await read('demo-qr.json'));
+const dataUri=async(file,type)=>`data:${type};base64,${(await readFile(join(root,'..','brand',file))).toString('base64')}`;
+const brand={mark:await dataUri('signalx-mark.png','image/png'),logo:await dataUri('signalx-logo.jpg','image/jpeg'),favicon:await dataUri('favicon-64.png','image/png')};
 const html=(await read('template.html'))
-  .replace('/*__STYLES__*/',(await read('presentation.css'))+'\n.brand-mark{padding:0;background:transparent}.brand-mark svg{display:block;width:100%;height:100%}')
-  .replace('/*__BRAND__*/',(await read('brand.svg')).trim())
+  .replace('/*__STYLES__*/',(await read('presentation.css'))+'\n.brand-mark{padding:0;background:transparent}.brand-mark svg,.brand-mark img{display:block;width:100%;height:100%;border-radius:7px}.cover-logo{display:block;height:clamp(120px,16vh,190px);width:auto;border-radius:16px;margin-bottom:22px;box-shadow:0 18px 50px #0d1b2a40}')
+  .replace('/*__BRAND__*/',`<img src="${brand.mark}" alt="">`)
+  .replace('/*__FAVICON__*/',brand.favicon)
   .replace('/*__DATA__*/',content.serialize(data))
-  .replace('/*__CODE__*/',(await read('content-core.cjs'))+'\nconst DemoQr = '+content.serialize(qr)+';\n'+(await read('presentation.js')));
+  .replace('/*__CODE__*/',(await read('content-core.cjs'))+'\nconst DemoQr = '+content.serialize(qr)+';\nconst BrandLogo = '+JSON.stringify(brand.logo)+';\n'+(await read('presentation.js')));
 const destination=process.argv[2]?resolve(process.argv[2]):join(root,'index.html');
 await writeFile(destination,html,'utf8');
 console.log(`${destination} · ${data.slides.length} telas · ${Buffer.byteLength(html)} bytes`);
@@ -33,7 +36,7 @@ const card=(s,reserveCard)=>{const {line,rest}=split(s.notes);const start=fmt(cl
 ${line?`<blockquote>${esc(line).replace(/\[([^\]]+)\]/g,'<span class="cue">[$1]</span>')}</blockquote>`:''}
 ${rest.trim()?`<details><summary>Notes and stage directions</summary><p>${esc(rest.trim()).replace(/\n/g,'<br>')}</p></details>`:''}</article>`;};
 const roteiro=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Script · ${esc(data.title)}</title><style>
+<title>Script · ${esc(data.title)}</title><link rel="icon" type="image/png" href="../brand/favicon-64.png"><style>
 :root{--ink:#25313b;--muted:#687580;--line:#dce2e7;--accent:#176d70;--bg:#f3f5f7;--card:#fff;--warn:#a9521b}
 @media (prefers-color-scheme:dark){:root{--ink:#e6edf2;--muted:#9fb0bc;--line:#2c3a44;--accent:#4fb3b6;--bg:#11181d;--card:#182229;--warn:#e0915a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -48,7 +51,7 @@ blockquote{margin:0;padding:0 0 0 12px;border-left:2px solid var(--line);font-si
 details{margin-top:8px;color:var(--muted);font-size:.9rem}summary{cursor:pointer}h2.sec{font-size:1.1rem;margin:28px 0 10px}
 @media print{.actions,details{display:none}body{background:#fff}.card{break-inside:avoid}}
 </style></head><body><main>
-<p class="sub">${esc(data.team)}</p><h1>Pitch script · ${esc(data.title)}</h1>
+<img src="../brand/signalx-mark.png" alt="SignalX" width="64" height="64" style="border-radius:12px;float:right"><p class="sub">${esc(data.team)}</p><h1>Pitch script · ${esc(data.title)}</h1>
 <p class="sub">${speaking.length} speaking parts · ~${fmt(total)} min · ${esc(data.date)} · ${esc(data.reference)}</p>
 <div class="actions"><a class="primary" href="presentation.html" target="_blank" rel="noopener">▶ Open presentation</a><a href="index.html" target="_blank" rel="noopener">Edit version</a><a href="presentation.html#mapa" target="_blank" rel="noopener">Screen map</a>${data.demoUrl?`<a href="${esc(data.demoUrl)}" target="_blank" rel="noopener">Live panel</a>`:''}<a href="#" onclick="print();return false">Print</a></div>
 <section class="box"><h3>Checklist before starting</h3><ol>

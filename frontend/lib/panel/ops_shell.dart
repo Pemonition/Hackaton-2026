@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import 'central_view.dart';
 import 'customer_view.dart';
 import 'incidents_view.dart';
 import 'map_view.dart';
@@ -67,6 +68,7 @@ class _OpsShellState extends State<OpsShell>
     (Icons.headset_mic_outlined, Icons.headset_mic_rounded, 'Atendimento'),
     (Icons.science_outlined, Icons.science_rounded, 'Simulador'),
     (Icons.insights_outlined, Icons.insights, 'Métricas'),
+    (Icons.forum_outlined, Icons.forum, 'Central (extra)'),
   ];
 
   List<Widget> get _views => [
@@ -89,6 +91,7 @@ class _OpsShellState extends State<OpsShell>
         SupportView(api: widget.api),
         SimulatorView(api: widget.api, onOpenIncident: _openIncident),
         MetricsView(api: widget.api),
+        CentralView(api: widget.api),
       ];
 
   void _selectDestination(int index) {

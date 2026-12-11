@@ -4,13 +4,24 @@ The team decided (2026-12-09) to be fully transparent about AI use and to show i
 presentation. This page is the source for that slide. Items marked _(confirm)_ need the person named to
 confirm or correct them before Demo Day.
 
-## In the product: none
+## In the product (as presented at Demo Day): none
 
 - SignalX has no AI or machine-learning component at runtime. Detection, probable cause and incident
   grouping are deterministic rules in `FaultDetector` (thresholds, time windows, majority reason), tuned
   for the synthetic network and explainable line by line.
 - A restoration estimate exists and uses no AI: the median duration of recently resolved incidents with the same cause (#46). An AI incident summary and a map were optional extras and were not built.
 - The "triage agent" that groups support tickets by root cause is also a set of deterministic rules (`TriageService`, `TriageJudge`), not an AI model.
+
+## Post-demo extra: Central SignalX (optional AI)
+
+Added after the Demo Day (tag `demo-day-2026-12-11` marks the presented version).
+- A "Central (extra)" screen shows simulated WhatsApp-style chats between synthetic customers and the support desk.
+- Every fact in a reply (situation, incident code, cause, affected areas, restoration estimate, whether the SMS was
+  sent) comes from the same deterministic lookup as the Atendimento screen. AI never decides anything.
+- With `SIGNALX_AI_ENABLED=true` and `ANTHROPIC_API_KEY` set, Claude only writes the text: Claude Haiku 5.5 plays the
+  customer, Claude Opus 5.5 (low effort) writes the desk's reply under rules that forbid inventing facts.
+- Off by default. Without the flag or key, and on any failure or refusal, fixed templates are used. Messages are
+  simulated: nothing is sent to real WhatsApp or SMS. Only synthetic customer data reaches the API.
 
 ## In development
 

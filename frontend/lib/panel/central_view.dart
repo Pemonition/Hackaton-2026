@@ -19,27 +19,36 @@ class CentralView extends StatefulWidget {
 class _CentralViewState extends State<CentralView> with Polling {
   final _customer = TextEditingController();
   final _text = TextEditingController();
+  final _update = TextEditingController();
   Map<String, dynamic>? _feed;
   List<Map<String, dynamic>> _suggestions = const [];
   String? _error;
   bool _sending = false;
+  bool _informing = false;
+
+  /// Incident whose conversations are shown (null: all of them).
+  String? _incidentId;
 
   @override
   void dispose() {
     _customer.dispose();
     _text.dispose();
+    _update.dispose();
     super.dispose();
   }
 
   @override
   Future<void> refresh() async {
+    final selected = _incidentId;
     try {
-      final feed =
-          await widget.api.get('/api/central/feed') as Map<String, dynamic>;
+      final feed = await widget.api.get(selected == null
+          ? '/api/central/feed'
+          : '/api/central/feed?incidentId=$selected') as Map<String, dynamic>;
       final suggestions =
           (await widget.api.get('/api/portal/suggestions') as List)
               .cast<Map<String, dynamic>>();
-      if (mounted) {
+      // A poll started before the filter changed must not overwrite it.
+      if (mounted && selected == _incidentId) {
         setState(() {
           _feed = feed;
           _suggestions = suggestions;
@@ -71,6 +80,49 @@ class _CentralViewState extends State<CentralView> with Polling {
     }
   }
 
+  void _select(String? incidentId) {
+    if (incidentId == _incidentId) return;
+    setState(() => _incidentId = incidentId);
+    refresh();
+  }
+
+  /// The team informs the agents: the text goes to the incident timeline and
+  /// is relayed to every open conversation of the incident.
+  Future<void> _inform() async {
+    final id = _incidentId;
+    final text = _update.text.trim();
+    if (id == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (text.length < 3) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Escreva a atualização para os agentes.')),
+      );
+      return;
+    }
+    setState(() => _informing = true);
+    try {
+      final result = await widget.api.post(
+        '/api/central/incidents/$id/updates',
+        {'text': text},
+      ) as Map<String, dynamic>;
+      _update.clear();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            result['message'] as String? ?? 'Atualização enviada aos agentes.',
+          ),
+        ),
+      );
+      // The agents relay it on their next pass (well under a second).
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await refresh();
+    } on Exception catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _informing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final feed = _feed;
@@ -78,6 +130,13 @@ class _CentralViewState extends State<CentralView> with Polling {
     final conversations =
         (feed?['conversations'] as List? ?? const []).cast<Map<String, dynamic>>();
     final aiActive = feed?['aiActive'] == true;
+    final incidents =
+        (feed?['incidents'] as List? ?? const []).cast<Map<String, dynamic>>();
+    Map<String, dynamic>? selected;
+    for (final incident in incidents) {
+      if (incident['incidentId'] == _incidentId) selected = incident;
+    }
+    final kept = (feed?['keptConversations'] as num?)?.toInt() ?? 0;
     return ListView(
       padding: const EdgeInsets.all(22),
       children: [
@@ -115,10 +174,13 @@ class _CentralViewState extends State<CentralView> with Polling {
         const SizedBox(height: 3),
         Text(
           'Conversas simuladas no estilo WhatsApp. Quem escreve são clientes fictícios do simulador (ou você, '
-          'abaixo). A resposta usa só os fatos do sistema — falha massiva, queda isolada, em análise ou '
-          'conexão normal, com ocorrência e previsão. Com a IA ligada, o Claude apenas redige o texto.',
+          'abaixo). Todo cliente é respondido na hora, mesmo no pico: a resposta usa só os fatos do sistema — '
+          'falha massiva, queda isolada, em análise ou conexão normal, com ocorrência, previsão e equipe acionada. '
+          'Com a IA ligada, o Claude redige só algumas conversas por minuto; as demais usam modelos fixos.',
           style: TextStyle(color: mutedInk, fontSize: 12),
         ),
+        const SizedBox(height: 14),
+        _PeakStrip(stats: stats, aiActive: aiActive),
         const SizedBox(height: 14),
         Wrap(
           spacing: 10,
@@ -136,6 +198,19 @@ class _CentralViewState extends State<CentralView> with Polling {
                 accent),
           ],
         ),
+        if (incidents.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _IncidentDesk(
+            incidents: incidents,
+            selectedId: _incidentId,
+            selected: selected,
+            total: (stats['openConversations'] as num?)?.toInt() ?? 0,
+            controller: _update,
+            sending: _informing,
+            onSelect: _select,
+            onInform: _inform,
+          ),
+        ],
         const SizedBox(height: 14),
         _Composer(
           customer: _customer,
@@ -156,7 +231,17 @@ class _CentralViewState extends State<CentralView> with Polling {
                 'Injete uma falha no Simulador ou escreva como um cliente acima.',
             icon: Icons.forum_outlined,
           )
-        else
+        else ...[
+          if (kept > conversations.length)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Mostrando as ${conversations.length} conversas mais recentes'
+                '${selected == null ? '' : ' de ${selected['code'] ?? 'esta ocorrência'}'}. '
+                'Os contadores acima incluem todas.',
+                style: TextStyle(color: mutedInk, fontSize: 12),
+              ),
+            ),
           Wrap(
             spacing: 14,
             runSpacing: 14,
@@ -168,6 +253,7 @@ class _CentralViewState extends State<CentralView> with Polling {
                 ),
             ],
           ),
+        ],
       ],
     );
   }
@@ -285,6 +371,278 @@ class _Composer extends StatelessWidget {
       );
 }
 
+/// "0,02 s", "1,4 s", "2 min 05 s".
+String _seconds(num? value) {
+  if (value == null) return '—';
+  if (value < 10) {
+    return '${value.toStringAsFixed(value < 1 ? 2 : 1).replaceAll('.', ',')} s';
+  }
+  return formatSeconds(value);
+}
+
+String _deskStatus(String? status) => switch (status) {
+      'ROOT_CAUSE_FIXED' => 'causa corrigida',
+      'CLOSED' => 'encerrada',
+      _ => 'em andamento',
+    };
+
+Color _deskColor(String? status) => switch (status) {
+      'ROOT_CAUSE_FIXED' => statusInvestigating,
+      'CLOSED' => statusNormal,
+      _ => statusCritical,
+    };
+
+/// Live counters of the peak: everyone answered at once, nobody waiting.
+class _PeakStrip extends StatelessWidget {
+  const _PeakStrip({required this.stats, required this.aiActive});
+
+  final Map<String, dynamic> stats;
+  final bool aiActive;
+
+  int _int(String key) => (stats[key] as num?)?.toInt() ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final answered = _int('conversations');
+    final queue = _int('queueWaiting');
+    final ai = _int('aiConversations');
+    final open = _int('openConversations');
+    final closed = _int('closedConversations');
+    final relayed = _int('updatesRelayed');
+    return PanelCard(
+      color: accentWash,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 18,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _Figure(
+                icon: Icons.support_agent,
+                value: formatCount(answered),
+                label: answered == 1
+                    ? 'cliente atendido agora'
+                    : 'clientes atendidos agora',
+                color: accent,
+              ),
+              _Figure(
+                icon: Icons.bolt,
+                value: _seconds(stats['avgFirstResponseSeconds'] as num?),
+                label: 'resposta média',
+                color: accent,
+              ),
+              _Figure(
+                icon: Icons.hourglass_empty,
+                value: formatCount(queue),
+                label: 'na fila',
+                color: queue == 0 ? statusNormal : statusAttention,
+              ),
+              _Figure(
+                icon: Icons.auto_awesome,
+                value: formatCount(ai),
+                label: aiActive ? 'pela IA' : 'pela IA (desligada)',
+                color: aiActive ? accent : mutedInk,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Máx. ${_seconds(stats['maxFirstResponseSeconds'] as num?)} entre ler a mensagem e responder · '
+            'contato → resposta ${_seconds(stats['avgSinceContactSeconds'] as num?)} '
+            '(inclui a espera para correlacionar a falha) · '
+            '${plural(open, 'conversa aberta', 'conversas abertas')} · '
+            '${plural(closed, 'encerrada', 'encerradas')} · '
+            '${plural(relayed, 'atualização repassada', 'atualizações repassadas')} pelos agentes',
+            style: TextStyle(color: mutedInk, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 6),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(label, style: TextStyle(color: ink, fontSize: 12)),
+        ],
+      );
+}
+
+/// Conversations grouped by incident, and the box where the team informs
+/// the agents of the selected incident.
+class _IncidentDesk extends StatelessWidget {
+  const _IncidentDesk({
+    required this.incidents,
+    required this.selectedId,
+    required this.selected,
+    required this.total,
+    required this.controller,
+    required this.sending,
+    required this.onSelect,
+    required this.onInform,
+  });
+
+  final List<Map<String, dynamic>> incidents;
+  final String? selectedId;
+  final Map<String, dynamic>? selected;
+  final int total;
+  final TextEditingController controller;
+  final bool sending;
+  final ValueChanged<String?> onSelect;
+  final VoidCallback onInform;
+
+  @override
+  Widget build(BuildContext context) {
+    final incident = selected;
+    final open = (incident?['openConversations'] as num?)?.toInt() ?? 0;
+    final closed = incident?['status'] == 'CLOSED';
+    final lastUpdate = incident?['lastUpdate'] as String?;
+    return PanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeading(
+            'Atendimentos por ocorrência',
+            detail:
+                'Escolha uma ocorrência para ver só as conversas dela e informar os agentes.',
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ChoiceChip(
+                label: Text(
+                  'Todas · ${plural(total, 'aberta', 'abertas')}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                selected: selectedId == null,
+                onSelected: (_) => onSelect(null),
+                visualDensity: VisualDensity.compact,
+              ),
+              for (final item in incidents)
+                ChoiceChip(
+                  avatar: Icon(
+                    Icons.circle,
+                    size: 10,
+                    color: _deskColor(item['status'] as String?),
+                  ),
+                  label: Text(
+                    '${item['code'] ?? 'Ocorrência'} · '
+                    '${plural((item['openConversations'] as num?)?.toInt() ?? 0, 'aberta', 'abertas')} · '
+                    '${_deskStatus(item['status'] as String?)}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  selected: selectedId == item['incidentId'],
+                  onSelected: (_) => onSelect(item['incidentId'] as String?),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (incident == null)
+            Text(
+              'Selecione uma ocorrência acima para informar os agentes.',
+              style: TextStyle(color: mutedInk, fontSize: 12),
+            )
+          else ...[
+            Text(
+              'Informar os agentes · ${incident['code'] ?? ''}'
+              '${incident['causeLabel'] == null ? '' : ' · ${incident['causeLabel']}'}',
+              style: TextStyle(
+                color: ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              closed
+                  ? 'Ocorrência encerrada: os clientes já receberam a mensagem de normalização.'
+                  : 'A atualização entra na linha do tempo e os agentes a repassam na hora para '
+                      '${plural(open, 'conversa aberta', 'conversas abertas')} desta ocorrência.',
+              style: TextStyle(color: mutedInk, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: TextField(
+                    controller: controller,
+                    enabled: !closed,
+                    maxLength: 240,
+                    decoration: const InputDecoration(
+                      labelText:
+                          'Atualização da equipe (ex.: equipe já está no local)',
+                      isDense: true,
+                      counterText: '',
+                    ),
+                    onSubmitted: (_) {
+                      if (!sending && !closed) onInform();
+                    },
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: sending || closed ? null : onInform,
+                  icon: sending
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.campaign_outlined, size: 16),
+                  label: const Text('Informar os agentes'),
+                ),
+              ],
+            ),
+            if (lastUpdate != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Última atualização (${formatTime(incident['lastUpdateAt'] as String?)}): $lastUpdate',
+                style: TextStyle(color: mutedInk, fontSize: 12),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 String _situationLabel(String? situation) => switch (situation) {
       'MASSIVE_INCIDENT' => 'Falha massiva',
       'ISOLATED_OUTAGE' => 'Queda isolada',
@@ -361,6 +719,14 @@ class _ConversationCard extends StatelessWidget {
                   color: situationColor(situation),
                 ),
                 if (code != null) Pill(code, color: statusCritical),
+                if (conversation['status'] == 'CLOSED')
+                  Pill('Encerrada', color: statusNormal),
+                if (conversation['firstResponseSeconds'] is num)
+                  Pill(
+                    'respondida em '
+                    '${_seconds(conversation['firstResponseSeconds'] as num)}',
+                    color: mutedInk,
+                  ),
               ],
             ),
           ),

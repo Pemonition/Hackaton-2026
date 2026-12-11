@@ -3,11 +3,12 @@ package com.pemonition.hackathon.signalx.central;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.pemonition.hackathon.signalx.central.CentralModel.Conversation;
 import com.pemonition.hackathon.signalx.central.CentralModel.Facts;
-import com.pemonition.hackathon.signalx.central.CentralModel.Line;
-import com.pemonition.hackathon.signalx.central.CentralModel.Persona;
+import com.pemonition.hackathon.signalx.central.CentralModel.UpdateKind;
 import com.pemonition.hackathon.signalx.contract.Contract;
 import com.pemonition.hackathon.signalx.contract.Contract.EventType;
+import com.pemonition.hackathon.signalx.contract.Contract.FaultCause;
 import com.pemonition.hackathon.signalx.contract.Contract.NetworkEvent;
+import com.pemonition.hackathon.signalx.incident.FieldOrderSuggester;
 import com.pemonition.hackathon.signalx.queue.EventBus;
 import com.pemonition.hackathon.signalx.queue.EventBus.Channel;
 import com.pemonition.hackathon.signalx.web.SupportController;
@@ -16,28 +17,31 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Post-demo extra "Central SignalX". It reads the customer contacts the detector already processed (from the
  * database, so it never competes with the detector for queue messages), looks up the same facts as the support
- * desk and builds a WhatsApp-style conversation: the proactive SMS (if any), the customer's message and the
- * central's reply. The presenter can also write as any customer. Conversations live in memory only.
+ * desk and answers every one of them at once (peak mode, see {@link CentralAgents}): the proactive SMS (if any),
+ * the customer's message and the central's reply. It also polls the incident timeline, so what the team does
+ * (an update typed by the operator, root cause fixed, incident normalized) reaches every open conversation of
+ * the incident. The presenter can also write as any customer. Conversations live in memory only.
  */
 @Service
 @ConditionalOnExpression("${signalx.detector.enabled:false} and ${signalx.central.enabled:true}")
@@ -45,20 +49,32 @@ public class CentralService {
     private static final Logger log = LoggerFactory.getLogger(CentralService.class);
     /** Give the detector time to classify a contact before we read its situation. */
     private static final Duration SETTLE = Duration.ofSeconds(4);
-    private static final Duration MANUAL_THREAD = Duration.ofMinutes(15);
-    private static final int FEED_SIZE = 30;
+    /** Conversations returned by the feed (newest first); all of them are counted. */
+    static final int FEED_SIZE = 48;
+    /** Conversations kept in memory (open ones receive incident updates). */
+    static final int KEEP = 2000;
+    private static final int CONTACT_BATCH = 200;
+    private static final int MAX_BATCHES_PER_POLL = 25;
+    private static final Duration TIMELINE_WINDOW = Duration.ofHours(2);
     static final String MANUAL_PREFIX = "central-";
+    public static final String TEAM_UPDATE = "TEAM_UPDATE";
+    static final String TEAM_UPDATE_PREFIX = "Equipe informou a central: ";
 
-    public record Stats(long conversations, long massive, long isolated, long analysis, long online,
-                        long noticedBefore, long aiMessages, long templateMessages, long skippedByLimit) {}
+    public record Feed(boolean aiActive, String customerModel, String agentModel, int autoPerMinute,
+                       CentralAgents.Stats stats, List<Conversation> conversations,
+                       /* Peak mode (additive). */
+                       List<CentralAgents.IncidentDesk> incidents, int keptConversations, int feedSize) {}
 
-    public record Feed(boolean aiActive, String customerModel, String agentModel, int autoPerMinute, Stats stats,
-                       List<Conversation> conversations) {}
+    public record UpdateResult(UUID incidentId, String code, int openConversations, String message) {}
+
+    private record Contact(String eventId, String customerId, Instant occurredAt, Instant receivedAt) {}
+
+    private record TimelineRow(long id, UUID incidentId, String type, String message, String status, UUID mergedInto) {}
 
     private final JdbcTemplate jdbc;
     private final SupportController support;
     private final EventBus bus;
-    private final CentralWriter writer;
+    private final CentralAgents agents;
     private final String customerModel;
     private final String agentModel;
     private final int autoPerMinute;
@@ -67,24 +83,18 @@ public class CentralService {
         thread.setDaemon(true);
         return thread;
     });
+    /** Only the (few) AI texts run here; templates are written on the poller thread at once. */
     private final ExecutorService workers = Executors.newFixedThreadPool(2, runnable -> {
         var thread = new Thread(runnable, "central-writer");
         thread.setDaemon(true);
         return thread;
     });
 
-    private final Deque<Conversation> feed = new ArrayDeque<>();
-    private final Deque<Instant> recentAuto = new ArrayDeque<>();
-    private Instant lastSeen = Instant.now();
-    private long conversations;
-    private long massive;
-    private long isolated;
-    private long analysis;
-    private long online;
-    private long noticedBefore;
-    private long skippedByLimit;
-    private final AtomicLong aiMessages = new AtomicLong();
-    private final AtomicLong templateMessages = new AtomicLong();
+    private final Map<UUID, String> fieldTeams = new ConcurrentHashMap<>();
+    private final LinkedHashSet<Long> handledTimeline = new LinkedHashSet<>();
+    private Instant cursorAt = Instant.now();
+    private String cursorId = "";
+    private long timelineFloor = -1;
 
     public CentralService(JdbcTemplate jdbc, SupportController support, EventBus bus,
                           @Value("${signalx.central.ai-enabled:false}") boolean aiEnabled,
@@ -98,15 +108,17 @@ public class CentralService {
         this.agentModel = agentModel;
         this.autoPerMinute = Math.max(0, autoPerMinute);
         var templates = new TemplateCentralWriter();
+        CentralWriter ai = null;
         var key = System.getenv("ANTHROPIC_API_KEY");
         if (aiEnabled && key != null && !key.isBlank()) {
             var client = AnthropicOkHttpClient.builder().fromEnv().timeout(Duration.ofSeconds(25)).maxRetries(1).build();
-            this.writer = new ClaudeCentralWriter(client, customerModel, agentModel, templates);
-            log.info("Central SignalX: AI on (customer {}, central {})", customerModel, agentModel);
+            ai = new ClaudeCentralWriter(client, customerModel, agentModel, templates);
+            log.info("Central SignalX: AI on for up to {} conversations/min (customer {}, central {}); templates answer the rest",
+                    this.autoPerMinute, customerModel, agentModel);
         } else {
-            this.writer = templates;
             log.info("Central SignalX: templates only (set SIGNALX_AI_ENABLED=true and ANTHROPIC_API_KEY for AI)");
         }
+        this.agents = new CentralAgents(templates, ai, this.autoPerMinute, KEEP);
         poller.scheduleWithFixedDelay(this::pollSafely, 5, 3, TimeUnit.SECONDS);
     }
 
@@ -116,130 +128,184 @@ public class CentralService {
         workers.shutdownNow();
     }
 
-    public synchronized Feed feed() {
-        var stats = new Stats(conversations, massive, isolated, analysis, online, noticedBefore,
-                aiMessages.get(), templateMessages.get(), skippedByLimit);
-        return new Feed(writer.ai(), customerModel, agentModel, autoPerMinute, stats, List.copyOf(feed));
+    /** {@code incidentId}: only conversations of that incident (null: all). */
+    public Feed feed(UUID incidentId) {
+        var snapshot = agents.snapshot(incidentId, FEED_SIZE);
+        return new Feed(agents.aiAvailable(), customerModel, agentModel, autoPerMinute, snapshot.stats(),
+                snapshot.conversations(), snapshot.incidents(), snapshot.kept(), FEED_SIZE);
     }
 
     /**
      * The presenter writes as a customer (blank text: the customer persona writes it). The contact also goes to
-     * the detector, like the customer portal does, so it counts in triage and metrics.
+     * the detector, like the customer portal does, so it counts in triage and metrics. Typed by hand, so it
+     * may always use the AI when it is on (it does not take one of the automatic slots).
      */
     public Conversation manualMessage(String customerId, String text) {
-        var lookup = support.lookup(customerId);
-        var facts = facts(lookup, null);
         var now = Instant.now();
+        var lookup = support.lookup(customerId);
+        var facts = withFieldTeam(facts(lookup, null), lookup);
         var eventId = MANUAL_PREFIX + UUID.randomUUID().toString().replace("-", "");
         bus.publish(Channel.NETWORK, new NetworkEvent(Contract.SCHEMA_VERSION, eventId, EventType.CUSTOMER_CONTACT,
                 facts.customerId(), null, null, now));
-
-        var previous = continuable(facts.customerId(), now);
-        var lines = new ArrayList<Line>(previous == null ? List.of() : previous.lines());
-        if (previous == null && facts.noticedBefore()) {
-            lines.add(new Line(facts.noticeAt(), "SMS", facts.noticeText(), false));
-        }
-        var persona = Persona.of(facts.customerId());
-        var customerText = text == null || text.isBlank() ? count(writer.customerMessage(persona, facts))
-                : new CentralModel.Written(text.strip(), false);
-        lines.add(new Line(now, "CUSTOMER", customerText.text(), customerText.ai()));
-        var reply = count(writer.centralReply(facts, lines));
-        lines.add(new Line(Instant.now(), "CENTRAL", reply.text(), reply.ai()));
-        var conversation = new Conversation(previous == null ? eventId : previous.id(), "MANUAL",
-                previous == null ? now : previous.startedAt(), facts, persona.label(), List.copyOf(lines));
-        store(conversation, previous == null);
-        return conversation;
+        var incidentId = describe(lookup);
+        return agents.answer(new CentralAgents.Incoming(eventId, "MANUAL", facts, incidentId, now, now,
+                text, false), agents.aiAvailable());
     }
 
-    private synchronized Conversation continuable(String customerId, Instant now) {
-        for (var conversation : feed) {
-            if ("MANUAL".equals(conversation.source()) && conversation.facts().customerId().equals(customerId)
-                    && conversation.lines().getLast().at().isAfter(now.minus(MANUAL_THREAD))) {
-                return conversation;
-            }
+    /**
+     * The team informs the agents: the text goes to the incident timeline ({@value #TEAM_UPDATE}) and the agents
+     * relay it to every open conversation of the incident (the timeline poll does it, right away).
+     */
+    public UpdateResult teamUpdate(UUID incidentId, String text) {
+        var rows = jdbc.query("SELECT code, status FROM incidents WHERE id = ?",
+                (rs, i) -> new String[]{rs.getString(1), rs.getString(2)}, incidentId);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ocorrência não encontrada.");
+        var code = rows.getFirst()[0];
+        if (!"ACTIVE".equals(rows.getFirst()[1])) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A ocorrência %s já está encerrada: não há atendimentos abertos para informar.".formatted(code));
         }
-        return null;
+        var clean = text.strip().replaceAll("\\s+", " ");
+        jdbc.update("INSERT INTO incident_timeline (incident_id, at, type, message) VALUES (?, ?, ?, ?)",
+                incidentId, Timestamp.from(Instant.now()), TEAM_UPDATE, TEAM_UPDATE_PREFIX + clean);
+        var open = agents.openCount(incidentId);
+        poller.execute(this::pollTimelineSafely);
+        return new UpdateResult(incidentId, code, open,
+                "Atualização registrada na linha do tempo de %s e repassada pelos agentes a %d conversa(s) aberta(s)."
+                        .formatted(code, open));
     }
 
     private void pollSafely() {
         try {
-            poll();
+            pollContacts();
         } catch (RuntimeException exception) {
-            log.warn("Central poll failed: {}", exception.getMessage());
+            log.warn("Central contact poll failed: {}", exception.getMessage());
+        }
+        pollTimelineSafely();
+    }
+
+    private void pollTimelineSafely() {
+        try {
+            pollTimeline();
+        } catch (RuntimeException exception) {
+            log.warn("Central timeline poll failed: {}", exception.getMessage());
         }
     }
 
-    private void poll() {
+    /**
+     * Reads every settled contact since the last one handled, in (received_at, event_id) order, so a burst of
+     * hundreds of contacts with the same timestamp is processed across batches without losing any.
+     */
+    private void pollContacts() {
         var until = Instant.now().minus(SETTLE);
-        Instant from;
-        synchronized (this) {
-            from = lastSeen;
+        for (var batch = 0; batch < MAX_BATCHES_PER_POLL; batch++) {
+            if (until.isBefore(cursorAt)) return;
+            var contacts = jdbc.query("""
+                    SELECT event_id, customer_id, occurred_at, received_at FROM customer_contacts
+                    WHERE (received_at > ? OR (received_at = ? AND event_id > ?)) AND received_at <= ?
+                    ORDER BY received_at, event_id LIMIT ?""",
+                    (rs, n) -> new Contact(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant(),
+                            rs.getTimestamp(4).toInstant()),
+                    Timestamp.from(cursorAt), Timestamp.from(cursorAt), cursorId, Timestamp.from(until), CONTACT_BATCH);
+            if (contacts.isEmpty()) return;
+            var last = contacts.getLast();
+            cursorAt = last.receivedAt();
+            cursorId = last.eventId();
+            var automatic = contacts.stream().filter(contact -> !contact.eventId().startsWith(MANUAL_PREFIX)).toList();
+            agents.queued(automatic.size());
+            for (var contact : automatic) answerContact(contact);
+            if (contacts.size() < CONTACT_BATCH) return;
         }
-        if (!until.isAfter(from)) return;
-        record Contact(String eventId, String customerId, Instant occurredAt, Instant receivedAt) {}
-        var contacts = jdbc.query("""
-                SELECT event_id, customer_id, occurred_at, received_at FROM customer_contacts
-                WHERE received_at > ? AND received_at <= ? ORDER BY received_at LIMIT 50""",
-                (rs, n) -> new Contact(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant(),
-                        rs.getTimestamp(4).toInstant()),
-                Timestamp.from(from), Timestamp.from(until));
-        synchronized (this) {
-            lastSeen = contacts.isEmpty() ? until : contacts.getLast().receivedAt();
+    }
+
+    private void answerContact(Contact contact) {
+        var useAi = agents.takeAiSlot(Instant.now());
+        Runnable task = () -> {
+            try {
+                var pickedAt = Instant.now();
+                var lookup = support.lookup(contact.customerId());
+                var facts = withFieldTeam(facts(lookup, contact.occurredAt()), lookup);
+                var incidentId = describe(lookup);
+                agents.answer(new CentralAgents.Incoming(contact.eventId(), "AUTO", facts, incidentId,
+                        contact.occurredAt(), pickedAt, null, true), useAi);
+            } catch (RuntimeException exception) {
+                agents.dropped();
+                log.warn("Central conversation failed for {}: {}", contact.customerId(), exception.getMessage());
+            }
+        };
+        if (useAi) workers.execute(task);
+        else task.run();
+    }
+
+    /**
+     * Relays what happened on incidents to their open conversations. Only rows written after this service
+     * started are considered; each row is handled once (ids are tracked, so a row committed late is not lost).
+     */
+    private void pollTimeline() {
+        if (timelineFloor < 0) {
+            var max = jdbc.queryForObject("SELECT coalesce(max(id), 0) FROM incident_timeline", Long.class);
+            timelineFloor = max == null ? 0 : max;
+            return;
         }
-        for (var contact : contacts) {
-            if (contact.eventId().startsWith(MANUAL_PREFIX)) continue;
-            if (!takeAutoSlot()) continue;
-            workers.execute(() -> {
-                try {
-                    autoConversation(contact.eventId(), contact.customerId(), contact.occurredAt());
-                } catch (RuntimeException exception) {
-                    log.warn("Central conversation failed for {}: {}", contact.customerId(), exception.getMessage());
+        var rows = jdbc.query("""
+                SELECT t.id, t.incident_id, t.type, t.message, i.status, i.merged_into
+                FROM incident_timeline t JOIN incidents i ON i.id = t.incident_id
+                WHERE t.id > ? AND t.at > ?
+                  AND t.type IN ('TEAM_UPDATE', 'ROOT_CAUSE_FIXED', 'RESTORED', 'CLOSED_ON_RESTART', 'MERGED')
+                ORDER BY t.id LIMIT 500""",
+                (rs, n) -> new TimelineRow(rs.getLong(1), rs.getObject(2, UUID.class), rs.getString(3),
+                        rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class)),
+                timelineFloor, Timestamp.from(Instant.now().minus(TIMELINE_WINDOW)));
+        for (var row : rows) {
+            if (handledTimeline.contains(row.id())) continue;
+            handledTimeline.add(row.id());
+            while (handledTimeline.size() > 10_000) handledTimeline.remove(handledTimeline.iterator().next());
+            var informed = switch (row.type()) {
+                case TEAM_UPDATE -> agents.relay(row.incidentId(), UpdateKind.TEAM_UPDATE,
+                        stripPrefix(row.message()), workers);
+                case "ROOT_CAUSE_FIXED" -> agents.relay(row.incidentId(), UpdateKind.ROOT_CAUSE_FIXED, null, workers);
+                case "RESTORED", "CLOSED_ON_RESTART" -> agents.relay(row.incidentId(), UpdateKind.CLOSED, null, workers);
+                case "MERGED" -> {
+                    // Written for both incidents; only the absorbed one has merged_into.
+                    if (row.mergedInto() != null) agents.merge(row.incidentId(), row.mergedInto());
+                    yield 0;
                 }
-            });
+                default -> 0;
+            };
+            if (informed > 0) log.info("Central: {} relayed to {} open conversation(s)", row.type(), informed);
         }
     }
 
-    private synchronized boolean takeAutoSlot() {
-        var now = Instant.now();
-        while (!recentAuto.isEmpty() && recentAuto.peekFirst().isBefore(now.minusSeconds(60))) recentAuto.pollFirst();
-        if (recentAuto.size() >= autoPerMinute) {
-            skippedByLimit++;
-            return false;
-        }
-        recentAuto.addLast(now);
-        return true;
+    static String stripPrefix(String message) {
+        return message != null && message.startsWith(TEAM_UPDATE_PREFIX)
+                ? message.substring(TEAM_UPDATE_PREFIX.length()) : message;
     }
 
-    private void autoConversation(String eventId, String customerId, Instant occurredAt) {
-        var facts = facts(support.lookup(customerId), occurredAt);
-        var persona = Persona.of(facts.customerId());
-        var lines = new ArrayList<Line>();
-        if (facts.noticedBefore()) lines.add(new Line(facts.noticeAt(), "SMS", facts.noticeText(), false));
-        var customerText = count(writer.customerMessage(persona, facts));
-        lines.add(new Line(occurredAt, "CUSTOMER", customerText.text(), customerText.ai()));
-        var reply = count(writer.centralReply(facts, lines));
-        lines.add(new Line(Instant.now(), "CENTRAL", reply.text(), reply.ai()));
-        store(new Conversation(eventId, "AUTO", occurredAt, facts, persona.label(), List.copyOf(lines)), true);
+    private UUID describe(SupportController.CustomerLookup lookup) {
+        var incident = lookup.activeIncident();
+        if (incident == null) return null;
+        agents.describe(incident.id(), incident.code(), incident.causeLabel(), incident.areaNames());
+        return incident.id();
     }
 
-    private CentralModel.Written count(CentralModel.Written written) {
-        (written.ai() ? aiMessages : templateMessages).incrementAndGet();
-        return written;
-    }
-
-    private synchronized void store(Conversation conversation, boolean isNew) {
-        feed.removeIf(existing -> existing.id().equals(conversation.id()));
-        feed.addFirst(conversation);
-        while (feed.size() > FEED_SIZE) feed.pollLast();
-        if (!isNew) return;
-        conversations++;
-        switch (conversation.facts().situation()) {
-            case "MASSIVE_INCIDENT" -> massive++;
-            case "ISOLATED_OUTAGE" -> isolated++;
-            case "UNDER_ANALYSIS" -> analysis++;
-            default -> online++;
-        }
-        if (conversation.facts().noticedBefore()) noticedBefore++;
+    /** The crew of the incident's single field order, from the same suggester as the incident screen. */
+    private Facts withFieldTeam(Facts facts, SupportController.CustomerLookup lookup) {
+        var incident = lookup.activeIncident();
+        if (incident == null) return facts;
+        if (fieldTeams.size() > 500) fieldTeams.clear();
+        var team = fieldTeams.computeIfAbsent(incident.id(), id -> {
+            try {
+                var rows = jdbc.query("""
+                        SELECT probable_cause, root_node_type, root_node_id, root_node_name, area_names
+                        FROM incidents WHERE id = ?""",
+                        (rs, n) -> FieldOrderSuggester.suggest(FaultCause.valueOf(rs.getString(1)), rs.getString(2),
+                                rs.getString(3), rs.getString(4), rs.getString(5)).team(), id);
+                return rows.isEmpty() ? "" : rows.getFirst();
+            } catch (RuntimeException exception) {
+                return "";
+            }
+        });
+        return team == null || team.isEmpty() ? facts : facts.withFieldTeam(team);
     }
 
     /** {@code contactAt}: only an SMS sent before this instant counts as "received before writing". */
@@ -264,6 +330,7 @@ public class CentralService {
                 incident == null ? null : incident.areaNames(),
                 lookup.restoration() == null ? null : lookup.restoration().label(),
                 notice == null ? null : notice.message(),
-                notice == null ? null : notice.sentAt());
+                notice == null ? null : notice.sentAt(),
+                null);
     }
 }

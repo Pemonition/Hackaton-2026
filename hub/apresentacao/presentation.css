@@ -22,3 +22,6 @@
 .metric strong{display:block;font-family:Georgia,serif;font-size:clamp(34px,3.6vw,56px);font-weight:400;letter-spacing:-1px;color:var(--accent)}
 .metric span{color:var(--muted);font-size:clamp(14px,1.1vw,18px)}
 @media print{.chain-node,.metric{break-inside:avoid}}
+
+.video-launch{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.video-launch button{padding:11px 16px;border-radius:4px;font-size:14px}.cover .video-launch{grid-column:1/-1}#video-dialog{width:min(1280px,96vw);max-width:96vw}#video-el{display:block;width:100%;max-height:74svh;background:#000;border-radius:6px}@media print{.video-launch{display:none!important}}
+[data-mode=official] .toolbar{display:none}[data-mode=official] .slide{min-height:calc(100svh - 78px)}

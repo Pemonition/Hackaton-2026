@@ -14,12 +14,30 @@
       "kicker": "01 · Quem somos",
       "title": "Equipe SignalX",
       "cards": [
-        ["Hugo", "Arquitetura, integração, fila, métricas e revisão técnica"],
-        ["Vitor", "Detector e regras de negócio"],
-        ["Alex", "Simulador, API e pitch"],
-        ["Davi", "Incidentes e validação"],
-        ["João", "Painel Flutter e telas"],
-        ["Bernardo", "Banco de dados, docs e deploy"]
+        [
+          "Hugo",
+          "Arquitetura, integração, fila, métricas e revisão técnica"
+        ],
+        [
+          "Vitor",
+          "Detector e regras de negócio"
+        ],
+        [
+          "Alex",
+          "Simulador, API e pitch"
+        ],
+        [
+          "Davi",
+          "Incidentes e validação"
+        ],
+        [
+          "João",
+          "Painel Flutter e telas"
+        ],
+        [
+          "Bernardo",
+          "Banco de dados, docs e deploy"
+        ]
       ],
       "notes": "Papéis da issue #8. Confirmar com o grupo antes da apresentação final."
     },
@@ -28,9 +46,18 @@
       "kicker": "02 · O problema",
       "title": "O desafio operacional",
       "cards": [
-        ["Tempestade de chamados", "Ligações duplicadas sobre a mesma falha lotam as filas do atendimento."],
-        ["Visitas desperdiçadas", "Equipes de campo enviadas várias vezes para a mesma causa."],
-        ["Diagnóstico lento", "Correlacionar alarmes à mão atrasa a descoberta da causa raiz."]
+        [
+          "Tempestade de chamados",
+          "Ligações duplicadas sobre a mesma falha lotam as filas do atendimento."
+        ],
+        [
+          "Visitas desperdiçadas",
+          "Equipes de campo enviadas várias vezes para a mesma causa."
+        ],
+        [
+          "Diagnóstico lento",
+          "Correlacionar alarmes à mão atrasa a descoberta da causa raiz."
+        ]
       ],
       "notes": "Uma falha física gera dezenas de sintomas isolados. Hoje cada sintoma vira um ticket."
     },
@@ -69,10 +96,22 @@
       "kicker": "05 · Como funciona",
       "title": "Pipeline de eventos ponta a ponta",
       "steps": [
-        ["Simular", "Rede sintética reproduzível por semente, com falhas e contatos atrasados."],
-        ["Enfileirar", "Eventos e telemetria trafegam pelo RabbitMQ entre os containers."],
-        ["Correlacionar", "Detector Java separa quedas isoladas de falhas massivas e indica a causa."],
-        ["Notificar", "Incidente único, avisos simulados e painel ao vivo para o atendimento."]
+        [
+          "Simular",
+          "Rede sintética reproduzível por semente, com falhas e contatos atrasados."
+        ],
+        [
+          "Enfileirar",
+          "Eventos e telemetria trafegam pelo RabbitMQ entre os containers."
+        ],
+        [
+          "Correlacionar",
+          "Detector Java separa quedas isoladas de falhas massivas e indica a causa."
+        ],
+        [
+          "Notificar",
+          "Incidente único, avisos simulados e painel ao vivo para o atendimento."
+        ]
       ],
       "notes": "O detector não lê o gabarito: o canal de verdade do simulador vai só para o módulo de métricas."
     },
@@ -81,10 +120,22 @@
       "kicker": "06 · Arquitetura",
       "title": "Arquitetura da solução",
       "cards": [
-        ["Painel Flutter web", "Incidentes, atendimento, simulador e métricas, atualizados a cada poucos segundos."],
-        ["Java 25 · Spring Boot", "Simulador, detector, incidentes e API REST na mesma imagem, com papéis diferentes."],
-        ["PostgreSQL + Flyway", "Topologia, eventos, incidentes e clientes, com índices únicos contra duplicação."],
-        ["RabbitMQ · Docker Compose", "Fila entre os módulos e a stack inteira com um único comando."]
+        [
+          "Painel Flutter web",
+          "Incidentes, atendimento, simulador e métricas, atualizados a cada poucos segundos."
+        ],
+        [
+          "Java 25 · Spring Boot",
+          "Simulador, detector, incidentes e API REST na mesma imagem, com papéis diferentes."
+        ],
+        [
+          "PostgreSQL + Flyway",
+          "Topologia, eventos, incidentes e clientes, com índices únicos contra duplicação."
+        ],
+        [
+          "RabbitMQ · Docker Compose",
+          "Fila entre os módulos e a stack inteira com um único comando."
+        ]
       ],
       "notes": "docker compose up --build sobe tudo. No Render roda a mesma imagem em um processo, com fila em memória."
     },
@@ -115,34 +166,94 @@
       "kicker": "08 · Inteligência de correlação",
       "title": "Detecção e ciclo de vida do incidente",
       "items": [
-        ["Falha massiva", "≥ 4 clientes offline e ≥ 50% do nó (OLT/PON/CTO) ou ≥ 40% de uma área."],
-        ["Causa provável", "Alarme de equipamento → equipamento; dying gasp → energia; perda de sinal → fibra."],
-        ["Sem duplicação", "Um incidente ativo por local; reclamações tardias entram no incidente aberto."],
-        ["Encerramento automático", "Fecha quando 90% dos clientes voltam e envia o aviso de normalização."]
+        [
+          "Falha massiva",
+          "≥ 4 clientes offline e ≥ 50% do nó (OLT/PON/CTO) ou ≥ 40% de uma área."
+        ],
+        [
+          "Causa provável",
+          "Alarme de equipamento → equipamento; dying gasp → energia; perda de sinal → fibra."
+        ],
+        [
+          "Sem duplicação",
+          "Um incidente ativo por local; reclamações tardias entram no incidente aberto."
+        ],
+        [
+          "Encerramento automático",
+          "Fecha quando 90% dos clientes voltam e envia o aviso de normalização."
+        ]
       ],
       "notes": "Regras determinísticas e explicáveis, sem IA no produto."
     },
     {
       "type": "steps",
       "kicker": "09 · Demo ao vivo",
-      "title": "O que a banca vai ver",
+      "title": "Os agentes tratando os chamados",
       "steps": [
-        ["Simulador", "A banca injeta uma falha: tipo e local."],
-        ["Incidentes", "Um incidente com causa, área, clientes e linha do tempo."],
-        ["Atendimento", "Código do cliente → está no incidente? o que dizer a ele."],
-        ["Métricas", "Tempo de detecção, falsos alarmes e acerto da causa."]
+        [
+          "Simulador",
+          "A banca injeta uma falha: tipo e local."
+        ],
+        [
+          "Visão do cliente",
+          "Cliente afetado já recebeu o SMS e abre um chamado; o agente responde em menos de 1 s."
+        ],
+        [
+          "Triagem",
+          "Um grupo por causa raiz: cada ponto é um chamado."
+        ],
+        [
+          "Resolver causa raiz",
+          "Uma ação fecha todos os chamados do grupo; o cliente vê o encerramento."
+        ]
       ],
-      "notes": "Antes: docker compose down -v para métricas limpas. Ter o vídeo de backup aberto."
+      "notes": "Antes: docker compose down -v para métricas limpas. Ter o vídeo de backup aberto. Roteiro anterior desta tela: Simulador: A banca injeta uma falha: tipo e local.; Incidentes: Um incidente com causa, área, clientes e linha do tempo.; Atendimento: Código do cliente → está no incidente? o que dizer a ele.; Métricas: Tempo de detecção, falsos alarmes e acerto da causa.. Roteiro completo: /hub/apresentacao/roteiro.html."
+    },
+    {
+      "type": "bullets",
+      "kicker": "09b · Agentes",
+      "title": "Triagem e acompanhamento de cada chamado",
+      "items": [
+        [
+          "Agente de triagem",
+          "Vincula cada chamado à causa raiz detectada: a equipe trata um grupo, não chamado por chamado."
+        ],
+        [
+          "Agente de acompanhamento",
+          "Responde na hora com status e previsão; ao fechar, confere cliente por cliente."
+        ],
+        [
+          "Fechamento em bloco",
+          "Resolver a causa raiz encerra todos os chamados do grupo; quem segue offline vira pendência."
+        ],
+        [
+          "Qualidade medida",
+          "Triagem conferida contra a verdade do simulador: 98–100% correta nos testes de 10/12."
+        ]
+      ],
+      "notes": "Regras determinísticas, sem IA no produto. Medido localmente em 10/12 com dados sintéticos: 1ª resposta < 1,2 s e 38 chamados fechados com uma ação."
     },
     {
       "type": "stats",
       "kicker": "10 · Resultados",
       "title": "Impacto operacional",
       "stats": [
-        ["3.072", "clientes sintéticos"],
-        ["~8,5 s", "detecção (meta < 10 s)"],
-        ["0", "falsos alarmes nos testes"],
-        ["100%", "acerto da causa"]
+        [
+          "3.072",
+          "clientes sintéticos"
+        ],
+        [
+          "~8,5 s",
+          "detecção (meta < 10 s)"
+        ],
+        [
+          "0",
+          "falsos alarmes nos testes"
+        ],
+        [
+          "100%",
+          "acerto da causa"
+        ]
       ],
       "caption": "Medido na main em 09/12 (PR #17), com dados sintéticos.",
       "notes": "Atualizar com a medição final depois da correção de falhas sobrepostas (#18)."

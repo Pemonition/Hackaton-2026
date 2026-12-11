@@ -1,54 +1,55 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>SignalX · Apresentação da equipe</title>
+  <title>SignalX · Team presentation</title>
   <style>/*__STYLES__*/</style>
 </head>
 <body>
   <header class="toolbar">
-    <a class="brand" href="#abertura" aria-label="SignalX, início"><span class="brand-mark" aria-hidden="true">/*__BRAND__*/</span>SignalX<span class="brand-caption">HACKATHON 2026 · RSA</span></a>
-    <nav aria-label="Modos e ferramentas">
-      <button id="map-button" aria-pressed="false">Mapa</button>
-      <button id="route-button" aria-pressed="true">Apresentar</button>
+    <a class="brand" href="#abertura" aria-label="SignalX, start"><span class="brand-mark" aria-hidden="true">/*__BRAND__*/</span>SignalX<span class="brand-caption">HACKATHON 2026 · RSA</span></a>
+    <nav aria-label="Modes and tools">
+      <button id="map-button" aria-pressed="false">Map</button>
+      <button id="route-button" aria-pressed="true">Present</button>
       <span class="tool-separator" aria-hidden="true"></span>
-      <button id="notes-button" aria-expanded="false" aria-controls="speaker-notes">Notas</button>
-      <button id="edit-button">Editar</button>
-      <button id="download-button" class="solid">Baixar HTML</button>
-      <button id="more-button" aria-label="Mais opções">•••</button>
+      <button id="notes-button" aria-expanded="false" aria-controls="speaker-notes">Notes</button>
+      <button id="edit-button">Edit</button>
+      <button id="download-button" class="solid">Download HTML</button>
+      <button id="more-button" aria-label="More options">•••</button>
     </nav>
   </header>
   <main id="main" tabindex="-1"><div id="slide-root"></div><section id="map-root" hidden aria-labelledby="map-title"></section></main>
-  <aside id="speaker-notes" hidden aria-label="Notas para o ensaio"><div><span class="eyebrow" id="speaker-label"></span><h2>Roteiro de fala</h2><p id="notes-copy"></p><details><summary>Fontes e referência de código</summary><p id="source-copy"></p></details></div><button id="close-notes" aria-label="Fechar notas">×</button></aside>
+  <aside id="speaker-notes" hidden aria-label="Rehearsal notes"><div><span class="eyebrow" id="speaker-label"></span><h2>Speaker script</h2><p id="notes-copy"></p><details><summary>Sources and code reference</summary><p id="source-copy"></p></details></div><button id="close-notes" aria-label="Close notes">×</button></aside>
   <footer class="transport">
-    <button id="outline-button" aria-label="Abrir roteiro de telas"><span id="chapter-name"></span><span class="down">⌄</span></button>
+    <button id="outline-button" aria-label="Open screen outline"><span id="chapter-name"></span><span class="down">⌄</span></button>
     <div class="slide-counter"><span id="counter" aria-live="polite" aria-atomic="true"></span><span class="progress-track"><span id="progress"></span></span></div>
-    <div class="arrows"><button id="previous" aria-label="Tela anterior">←</button><button id="next" aria-label="Próxima tela">→</button></div>
+    <div class="arrows"><button id="previous" aria-label="Previous screen">←</button><button id="next" aria-label="Next screen">→</button></div>
   </footer>
   <dialog id="editor" aria-labelledby="editor-title">
-    <div class="dialog-heading"><div><span class="eyebrow">EDIÇÃO DA EQUIPE</span><h2 id="editor-title">Ajustar esta tela</h2></div><button data-close="editor" aria-label="Fechar editor">×</button></div>
-    <p class="editor-help">Edite, aplique e baixe o HTML atualizado. O novo arquivo leva as alterações; a cópia anterior permanece intacta.</p>
+    <div class="dialog-heading"><div><span class="eyebrow">TEAM EDITING</span><h2 id="editor-title">Adjust this screen</h2></div><button data-close="editor" aria-label="Close editor">×</button></div>
+    <p class="editor-help">Edit, apply and download the updated HTML. The new file carries the changes; the previous copy stays untouched.</p>
     <form id="editor-form">
-      <label>Tela<select id="edit-slide"></select></label>
-      <label>Título<input id="edit-title" maxlength="120" required></label>
-      <label>Ideia principal<textarea id="edit-lead" rows="3" maxlength="260"></textarea></label>
-      <label>Pontos principais <small>Um por linha, até seis</small><textarea id="edit-points" rows="5"></textarea></label>
-      <div class="form-pair"><label>Fala sugerida<input id="edit-speaker" maxlength="80"></label><label>Tempo em segundos<input id="edit-seconds" type="number" min="0" max="1800"></label></div>
-      <label>Notas de fala<textarea id="edit-notes" rows="6" maxlength="6500"></textarea></label>
-      <details id="visual-fields"><summary>Ajustar números e rótulos do diagrama</summary><div id="visual-inputs"></div></details>
-      <details><summary>Identificação e link da demonstração</summary><label>Equipe<input id="edit-team" maxlength="220"></label><label>URL da demonstração<input id="edit-url" type="url"></label><p class="muted">Link opcional: o arquivo não acessa o site automaticamente.</p></details>
-      <div class="editor-actions"><button type="submit" class="solid">Aplicar alterações</button><button type="button" id="download-edited">Baixar HTML atualizado</button></div>
+      <label>Screen<select id="edit-slide"></select></label>
+      <label>Title<input id="edit-title" maxlength="120" required></label>
+      <label>Main idea<textarea id="edit-lead" rows="3" maxlength="260"></textarea></label>
+      <label>Key points <small>One per line, up to six</small><textarea id="edit-points" rows="5"></textarea></label>
+      <div class="form-pair"><label>Speaker<input id="edit-speaker" maxlength="80"></label><label>Time in seconds<input id="edit-seconds" type="number" min="0" max="1800"></label></div>
+      <label>Speaker notes<textarea id="edit-notes" rows="6" maxlength="6500"></textarea></label>
+      <details id="visual-fields"><summary>Adjust diagram numbers and labels</summary><div id="visual-inputs"></div></details>
+      <details><summary>Team and demo link</summary><label>Team<input id="edit-team" maxlength="220"></label><label>Demo URL<input id="edit-url" type="url"></label><p class="muted">Optional link: the file never opens the site on its own.</p></details>
+      <div class="editor-actions"><button type="submit" class="solid">Apply changes</button><button type="button" id="download-edited">Download updated HTML</button></div>
     </form>
-    <div class="secondary-actions"><button id="move-up">Mover acima</button><button id="move-down">Mover abaixo</button><button id="add-slide">Adicionar tela</button><button id="undo">Desfazer</button></div>
-    <div class="file-actions"><button id="export-json">Exportar conteúdo JSON</button><label class="file-button">Importar conteúdo JSON<input id="import-json" type="file" accept="application/json,.json"></label></div>
+    <div class="secondary-actions"><button id="move-up">Move up</button><button id="move-down">Move down</button><button id="add-slide">Add screen</button><button id="undo">Undo</button></div>
+    <div class="file-actions"><button id="export-json">Export JSON content</button><label class="file-button">Import JSON content<input id="import-json" type="file" accept="application/json,.json"></label></div>
     <p id="edit-status" role="status" aria-live="polite"></p>
   </dialog>
-  <dialog id="outline" aria-labelledby="outline-title"><div class="dialog-heading"><div><span class="eyebrow">VISÃO DA EQUIPE</span><h2 id="outline-title">Roteiro de apresentação</h2></div><button data-close="outline" aria-label="Fechar roteiro">×</button></div><p id="total-time" class="muted"></p><ol id="outline-list"></ol><p class="muted">As falas são sugestões de ensaio, não atribuição de autoria.</p></dialog>
-  <dialog id="options" aria-labelledby="options-title"><div class="dialog-heading"><h2 id="options-title">Apresentar e compartilhar</h2><button data-close="options" aria-label="Fechar opções">×</button></div><button id="fullscreen">Tela cheia</button><button id="print">Imprimir / salvar PDF</button><label class="check-label"><input id="print-notes" type="checkbox" checked> Incluir notas na impressão</label><hr><h3>Atalhos</h3><p>← → ou Page Up/Down: navegar<br>M: mapa · N: notas · E: editar<br>Home / End: primeira / última tela<br>Esc: fechar diálogo</p><p class="muted">Funciona sem internet. Edite e use “Baixar HTML” para enviar a nova versão. A demonstração online é opcional.</p></dialog>
+  <dialog id="outline" aria-labelledby="outline-title"><div class="dialog-heading"><div><span class="eyebrow">TEAM VIEW</span><h2 id="outline-title">Presentation outline</h2></div><button data-close="outline" aria-label="Close outline">×</button></div><p id="total-time" class="muted"></p><ol id="outline-list"></ol><p class="muted">Speaker names follow the team script.</p></dialog>
+  <dialog id="options" aria-labelledby="options-title"><div class="dialog-heading"><h2 id="options-title">Present and share</h2><button data-close="options" aria-label="Close options">×</button></div><button id="fullscreen">Full screen</button><button id="print">Print / save PDF</button><button id="download-official">Download official presentation (no editing bar)</button><label class="check-label"><input id="print-notes" type="checkbox" checked> Include notes when printing</label><hr><h3>Videos</h3><div id="video-options"></div><p class="muted">Tick the videos the team wants in the presentation. The choice stays on this device; to make it the team default, ask Hugo or edit <code>videos</code> in conteudo.json.</p><hr><h3>Shortcuts</h3><p>← → or Page Up/Down: navigate<br>M: map · N: notes · E: edit · V: play video<br>F: full screen · O: options (official version)<br>Home / End: first / last screen<br>Esc: close dialog</p><p class="muted">Works offline. Edit and use “Download HTML” to share a new version. The live demo is optional.</p></dialog>
+  <dialog id="video-dialog" aria-labelledby="video-title"><div class="dialog-heading"><h2 id="video-title"></h2><button data-close="video-dialog" aria-label="Close video">×</button></div><video id="video-el" controls playsinline preload="metadata"></video><p id="video-note" class="muted"></p></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <noscript><p>Ative JavaScript para navegar e editar esta apresentação. Nenhuma instalação ou conexão é necessária.</p></noscript>
+  <noscript><p>Enable JavaScript to navigate and edit this presentation. No install or connection needed.</p></noscript>
   <script id="deck-data" type="application/json">/*__DATA__*/</script>
   <script>/*__CODE__*/</script>
 </body>

@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import 'customer_view.dart';
 import 'incidents_view.dart';
+import 'map_view.dart';
 import 'metrics_view.dart';
 import 'simulator_view.dart';
 import 'support_view.dart';
+import 'triage_view.dart';
 import 'widgets.dart';
 
-/// Operation panel shell: incidents, support lookup, simulator and Demo Day metrics.
+/// Operation panel shell: incidents, root-cause triage, support lookup, simulator and Demo Day metrics.
 class OpsShell extends StatefulWidget {
   const OpsShell({
     required this.api,
@@ -26,29 +29,54 @@ class OpsShell extends StatefulWidget {
 
 class _OpsShellState extends State<OpsShell> {
   int _index = 0;
+  int _dashboardRevision = 0;
+  bool _tvMode = false;
 
   static const _destinations = [
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Painel de Operação'),
     (Icons.warning_amber_outlined, Icons.warning_amber_rounded, 'Incidentes'),
+    (Icons.map_outlined, Icons.map_rounded, 'Mapa em Tempo Real'),
+    (Icons.hub_outlined, Icons.hub, 'Triagem'),
+    (Icons.smartphone_outlined, Icons.smartphone, 'Visão do cliente'),
     (Icons.headset_mic_outlined, Icons.headset_mic_rounded, 'Atendimento'),
     (Icons.science_outlined, Icons.science_rounded, 'Simulador'),
     (Icons.insights_outlined, Icons.insights, 'Métricas'),
   ];
 
   List<Widget> get _views => [
-        IncidentsView(api: widget.api),
+        IncidentsView(
+          key: ValueKey('dashboard-$_dashboardRevision'),
+          api: widget.api,
+        ),
         IncidentsView(api: widget.api, initialDetail: true),
+        MapView(
+          api: widget.api,
+          tvMode: _tvMode,
+          onTvModeChanged: (value) => setState(() => _tvMode = value),
+        ),
+        TriageView(api: widget.api),
+        CustomerView(api: widget.api),
         SupportView(api: widget.api),
         SimulatorView(api: widget.api),
         MetricsView(api: widget.api),
       ];
+
+  void _selectDestination(int index) {
+    setState(() {
+      _index = index;
+      if (index != 2) _tvMode = false;
+      if (index == 0) _dashboardRevision++;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final label = _destinations[_index].$3;
     return Scaffold(
-      appBar: AppBar(
+      appBar: _tvMode
+          ? null
+          : AppBar(
         toolbarHeight: 58,
         titleSpacing: wide ? 24 : 16,
         title: Row(
@@ -121,22 +149,22 @@ class _OpsShellState extends State<OpsShell> {
       ),
       body: Row(
         children: [
-          if (wide)
+          if (wide && !_tvMode)
             _Sidebar(
               index: _index,
-              onSelect: (index) => setState(() => _index = index),
+              onSelect: _selectDestination,
             ),
           Expanded(
             child: IndexedStack(index: _index, children: _views),
           ),
         ],
       ),
-      bottomNavigationBar: wide
+      bottomNavigationBar: (wide || _tvMode)
           ? null
           : NavigationBar(
               height: 66,
               selectedIndex: _index,
-              onDestinationSelected: (index) => setState(() => _index = index),
+              onDestinationSelected: _selectDestination,
               destinations: [
                 for (final destination in _destinations)
                   NavigationDestination(
@@ -144,9 +172,11 @@ class _OpsShellState extends State<OpsShell> {
                     selectedIcon: Icon(destination.$2, size: 19),
                     label: destination.$3 == 'Painel de Operação'
                         ? 'Painel'
-                        : destination.$3 == 'Atendimento'
-                            ? 'Suporte'
-                            : destination.$3,
+                        : destination.$3 == 'Mapa em Tempo Real'
+                            ? 'Mapa'
+                            : destination.$3 == 'Atendimento'
+                                ? 'Suporte'
+                                : destination.$3,
                   ),
               ],
             ),
@@ -189,6 +219,9 @@ class _Sidebar extends StatelessWidget {
   static const _items = [
     (Icons.grid_view_outlined, 'Painel de Operação'),
     (Icons.warning_amber_outlined, 'Incidentes'),
+    (Icons.map_outlined, 'Mapa em Tempo Real'),
+    (Icons.hub_outlined, 'Triagem'),
+    (Icons.smartphone_outlined, 'Visão do cliente'),
     (Icons.headset_mic_outlined, 'Atendimento'),
     (Icons.science_outlined, 'Simulador'),
     (Icons.insights_outlined, 'Métricas'),

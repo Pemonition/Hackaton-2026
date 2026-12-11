@@ -76,10 +76,10 @@
   <noscript><p>Ative JavaScript para navegar e editar esta apresentação. Nenhuma instalação ou conexão é necessária.</p></noscript>
   <script id="deck-data" type="application/json">{
   "title": "SignalX · Red Signal Alert",
-  "subtitle": "Apresentação do Demo Day",
+  "subtitle": "Apresentação do Demo Day · roteiro final",
   "team": "Equipe SignalX · Alex, Bernardo, Davi, Hugo, João e Vitor · Hackathon 2026",
-  "reference": "main @ PR #17",
-  "date": "09/12/2026 (rascunho da equipe)",
+  "reference": "main após PRs #56–#58",
+  "date": "10/12/2026 (ensaio final)",
   "demoUrl": "https://hackathon-2026-api.onrender.com/",
   "slides": [
     {
@@ -89,9 +89,9 @@
       "title": "SignalX · Red Signal Alert",
       "lead": "Uma falha, um incidente, o cliente avisado antes de ligar. Detectamos falhas massivas numa rede de fibra simulada e entregamos ao atendimento a mensagem certa.",
       "points": [],
-      "speaker": "Alex (sugestão)",
-      "seconds": 20,
-      "notes": "Cumprimente a banca e diga em uma frase o que o SignalX faz. Mostre o QR: quem quiser pode abrir o painel no celular enquanto apresentamos (é preciso criar uma conta). Passe para o problema.",
+      "speaker": "Alex",
+      "seconds": 8,
+      "notes": "FALA (EN): \"Hi everyone! We are SignalX (EQ7), presenting Red Signal Alert for Unifique's Challenge #9 on massive fiber network failures.\"\n\nIndicação de cena (não falar): mostrar o QR: quem quiser abre o painel no celular (usuário demo). Cumprimente a banca e diga em uma frase o que o SignalX faz. Mostre o QR: quem quiser pode abrir o painel no celular enquanto apresentamos (é preciso criar uma conta). Passe para o problema.",
       "source": "README.md",
       "visual": {}
     },
@@ -107,9 +107,9 @@
         "O cliente liga sem saber que a falha já é conhecida.",
         "Falhas isoladas (um cliente) e massivas (muitos) precisam de tratamentos diferentes."
       ],
-      "speaker": "Alex (sugestão)",
-      "seconds": 40,
-      "notes": "Conte a situação do ponto de vista do atendente: telefone tocando, todos com o mesmo problema. Use a interpretação da própria equipe, com suas palavras. Feche com: 'o SignalX transforma esse ruído em um incidente só'.",
+      "speaker": "Alex",
+      "seconds": 17,
+      "notes": "FALA (EN): \"When a fiber is cut, power goes out, or equipment fails, dozens of shared subscribers lose connection and call at once. Today, response is reactive and fragmented: duplicate tickets flood support, teams cross alarms and calls manually, and technicians risk unnecessary home dispatches.\"\n\nConte a situação do ponto de vista do atendente: telefone tocando, todos com o mesmo problema. Use a interpretação da própria equipe, com suas palavras. Feche com: 'o SignalX transforma esse ruído em um incidente só'.",
       "source": "Interpretação da equipe; README.md",
       "visual": {}
     },
@@ -125,32 +125,11 @@
         "Avisa os clientes afetados (simulado)",
         "Atendimento consulta e repassa a mensagem"
       ],
-      "speaker": "Vitor (sugestão)",
-      "seconds": 40,
-      "notes": "Explique cada passo em uma frase. Destaque que um cliente que liga depois de avisado não gera chamado novo: entra no incidente que já existe. Os avisos são simulados (tabela de notificações, canal 'SMS simulado'), nada é enviado de verdade.",
+      "speaker": "Alex",
+      "seconds": 10,
+      "notes": "FALA (EN): \"Our goal is to detect mass failures fast, group events and calls into one incident, notify customers proactively, and give teams instant clarity.\"\n\nExplique cada passo em uma frase. Destaque que um cliente que liga depois de avisado não gera chamado novo: entra no incidente que já existe. Os avisos são simulados (tabela de notificações, canal 'SMS simulado'), nada é enviado de verdade.",
       "source": "README.md · Incident rules",
       "visual": {}
-    },
-    {
-      "id": "arquitetura",
-      "chapter": "Funcionamento",
-      "layout": "architecture",
-      "title": "Arquitetura: tudo passa por uma fila.",
-      "lead": "Simulador e detector não se conhecem: só conversam pela fila, como numa operadora real.",
-      "points": [
-        "Simulador: Java, semente fixa, 3.072 clientes",
-        "RabbitMQ: eventos, contatos e verdade",
-        "Detector: regras em Java, a cada 2 s",
-        "Incidentes: PostgreSQL + Flyway",
-        "Painel: Flutter web, atualiza a cada 3 s"
-      ],
-      "speaker": "Hugo (sugestão)",
-      "seconds": 45,
-      "notes": "Um comando sobe tudo: docker compose up --build. Simulador e API são a mesma imagem Java 25 / Spring Boot 3.5 com papéis diferentes. A 'verdade' de cada falha injetada vai numa fila separada que só o módulo de métricas lê, para medirmos acerto sem o detector trapacear. No Render roda tudo em um processo com fila em memória porque o plano grátis não tem broker.",
-      "source": "README.md · Architecture; docs/decisions/0002",
-      "visual": {
-        "caption": "Topologia fictícia: 3 OLTs → 8 portas PON → 8 CTOs → 16 clientes, e 12 áreas de energia."
-      }
     },
     {
       "id": "regras",
@@ -165,10 +144,47 @@
         "Offline sem padrão por 20 s = falha isolada: vira chamado individual.",
         "Incidente fecha quando 90% dos clientes voltam e o alarme some."
       ],
-      "speaker": "Vitor (sugestão)",
-      "seconds": 45,
-      "notes": "Se a banca perguntar 'por que não IA?': regras são explicáveis, testáveis e suficientes para a rede sintética; os limiares são fixos e ajustados para ela (é uma limitação que declaramos). Atualize os números se o detector mudar no issue #18.",
+      "speaker": "Vitor",
+      "seconds": 20,
+      "notes": "FALA (EN): \"To detect mass outages quickly—even when failures overlap—our detector correlates network and customer signals, separates isolated drops from collective faults, identifies the probable root cause, and groups everything under one incident without duplicates.\"\n\nSe a banca perguntar 'por que não IA?': regras são explicáveis, testáveis e suficientes para a rede sintética; os limiares são fixos e ajustados para ela (é uma limitação que declaramos). Atualize os números se o detector mudar no issue #18.",
       "source": "README.md · Detection rules; FaultDetector.java",
+      "visual": {}
+    },
+    {
+      "id": "simulador",
+      "chapter": "Funcionamento",
+      "layout": "standard",
+      "title": "Simulador reproduzível: mesma semente, mesma rede.",
+      "lead": "Sem acesso à rede física da Unifique, criamos uma rede sintética determinística.",
+      "points": [
+        "Semente fixa (SIGNALX_SEED): mesma rede e mesmo roteiro de eventos.",
+        "3 OLTs → 8 PONs → 8 CTOs → 16 clientes = 3.072 clientes, em 12 áreas fictícias.",
+        "Rompimento de fibra, falta de energia e falha de equipamento.",
+        "Contatos de clientes chegam atrasados, como na vida real.",
+        "A banca escolhe o tipo e o local da falha ao vivo."
+      ],
+      "speaker": "Vitor",
+      "seconds": 20,
+      "notes": "FALA (EN): \"Since we don't have live access to Unifique's physical network during the hackathon, we built a deterministic simulator using fixed seeds. Like a game map seed, the same seed reproduces the exact same topology, events, timestamps, and delayed contacts for reliable testing and a predictable demo.\"\n\nIndicação de cena (não falar): só dados sintéticos, nenhum dado real de assinante.",
+      "source": "pitch/slides.json · 07 Simulador; NetworkSimulator.java; PR #47 (KAN-18)",
+      "visual": {}
+    },
+    {
+      "id": "integridade",
+      "chapter": "Funcionamento",
+      "layout": "quality",
+      "title": "Integridade: zero incidentes e clientes duplicados.",
+      "lead": "Sob pressão, chamadas tardias e falhas sobrepostas não podem duplicar nada.",
+      "points": [
+        "Um incidente ativo por local de falha.",
+        "Cada cliente entra uma única vez por incidente.",
+        "Contatos tardios entram no incidente aberto, sem chamado novo.",
+        "Coberto por teste automatizado (KAN-10, PR #51)."
+      ],
+      "speaker": "Davi",
+      "seconds": 30,
+      "notes": "FALA (EN): \"A core requirement of Red Signal Alert is reliability under pressure: ensuring late customer calls or overlapping events never create duplicate incidents or miscount impacted subscribers. We validate correlation rules so every affected customer links cleanly to the active incident, keeping support answers consistent and giving operations a single source of truth from detection to resolution.\"",
+      "source": "IncidentService.java; IncidentServiceTest (PR #51); pitch/slides.json · 08",
       "visual": {}
     },
     {
@@ -183,29 +199,110 @@
         "Eventos e contatos com ID único: consumir duas vezes não duplica.",
         "Linha do tempo: primeiro sinal, detecção, avisos, contatos, restabelecimento."
       ],
-      "speaker": "Bernardo (sugestão)",
-      "seconds": 40,
-      "notes": "Mostre o diagrama ER de docs/database.md (issue #20) e uma consulta que prove o resultado, por exemplo incidentes por causa e tempo médio. Se a equipe decidir por SQL Server no issue #2, ajuste esta tela.",
+      "speaker": "Bernardo",
+      "seconds": 30,
+      "notes": "FALA (EN): \"Behind the scenes, our relational model structures regions, network infrastructure, incidents, impacted customers, and timelines for real-time querying. Whether an agent checks if a caller is already in an active regional incident—with a clear, standardized status—or operations needs affected areas and customer counts, our queries are built for speed and clarity.\"\n\nIndicação de cena (não falar): mostre o diagrama ER de docs/database.md (issue #20) e uma consulta (ex.: incidentes por causa e tempo médio). O banco é PostgreSQL (Compose e Neon, ADR 0002): não dizer SQL Server.",
       "source": "README.md · Incident rules; V2__create_incident_tables.sql; issue #20",
+      "visual": {}
+    },
+    {
+      "id": "painel",
+      "chapter": "Demonstração",
+      "layout": "standard",
+      "title": "Painel Flutter: operação e atendimento em tempo real.",
+      "lead": "Dos protótipos no Figma para telas responsivas que atualizam a cada poucos segundos.",
+      "points": [
+        "Incidentes: causa provável, áreas, clientes afetados e linha do tempo.",
+        "Mapa em tempo real com modo TV para a sala de operação.",
+        "Atendimento: o cliente já está num incidente? o que dizer a ele.",
+        "Simulador e Métricas do Demo Day no mesmo painel."
+      ],
+      "speaker": "João",
+      "seconds": 35,
+      "notes": "FALA (EN): \"On the frontend, we built the operational and support dashboard in Flutter, turning our prototypes into responsive screens for real-time monitoring. Operators see active incidents, probable causes, affected areas, impacted customers, and a clear timeline—while support gets instant visibility to help customers faster without opening redundant tickets.\"\n\nIndicação de cena (não falar): João mostra rapidamente Incidentes e Mapa (modo TV) no painel ao vivo, sem injetar falha: a injeção fica para a demo dos agentes.",
+      "source": "frontend/lib/panel; PR #53 (refactor do painel); PR #58 (mapa)",
       "visual": {}
     },
     {
       "id": "demo",
       "chapter": "Demonstração",
       "layout": "demo",
-      "title": "Agora é com a banca: escolham a falha.",
-      "lead": "Demonstração ao vivo no painel. Se a internet falhar, usamos o vídeo de backup.",
+      "title": "Demo ao vivo: os agentes tratando os chamados.",
+      "lead": "Uma falha, dezenas de chamados, uma ação. A banca pode testar como cliente pelo QR.",
       "points": [
-        "Simulador: a banca escolhe o tipo (fibra, energia, equipamento) e o local.",
-        "Incidentes: aparece com causa, área, clientes e linha do tempo.",
-        "Atendimento: buscar um cliente (ex.: CLI-00042) e ler a mensagem.",
-        "Métricas: tempo de detecção, falsos alarmes e acerto da causa."
+        "Simulador: injetar rompimento de fibra em uma PON.",
+        "Visão do cliente: cliente afetado já recebeu o SMS; abre um chamado.",
+        "Agente responde em menos de 1 s, vinculado à causa raiz.",
+        "Triagem: um grupo por causa raiz, cada ponto é um chamado.",
+        "Resolver causa raiz: todos os chamados do grupo fecham juntos.",
+        "Visão do cliente: “Encerrado” e SMS de normalização."
       ],
-      "speaker": "Alex + João (sugestão)",
-      "seconds": 150,
-      "notes": "Antes: painel aberto e logado, SIGNALX_AUTO_MASSIVE=false para a banca controlar. Um conduz o mouse (João), outro narra (Alex). Espere a detecção (\u003c 10 s) e leia em voz alta a causa encontrada. Plano B: vídeo de backup do issue #23.",
-      "source": "README.md · Run it; issue #23",
+      "speaker": "Hugo",
+      "seconds": 80,
+      "notes": "FALA (EN): \"Detecting the failure is half the problem. The other half is the support queue. So we added two agents. They're deterministic rules, not AI: every decision can be explained line by line.\"\n[Simulador → inject Fiber cut on a PON] \"A fiber cut just hit this area.\"\n[Visão do cliente → pick a customer marked 'Afetado'] \"This is what a simulated customer sees. Before calling us, they already got an SMS saying we know about the failure. They open a ticket anyway…\" [click 'Abrir chamado'] \"…and in under a second the triage agent links it to the root-cause incident, and the follow-up agent answers with the status and the estimated restoration time. No one waited in a queue.\"\n[Triagem] \"Here's the support team's view. Instead of dozens of separate tickets, they see one group per root cause: each dot is a ticket. Dozens of calls became a handful of work fronts. And triage quality is checked against the simulator's ground truth, so we can prove the grouping is right.\"\n[click 'Resolver causa raiz · encerra N chamados'] \"The team fixes the root cause once… and every ticket in the group closes together. The agent also checks each customer: if someone is still offline, their ticket stays open as a follow-up instead of being closed by mistake.\"\n[Visão do cliente] \"And the customer sees 'Encerrado' plus the restoration SMS. One action, dozens of tickets resolved, customers informed at every step.\"\n\nIndicação de cena (não falar): antes de apresentar: abrir o Render 5 min antes (plano grátis acorda devagar), logar com o usuário demo e deixar abertas as abas Simulador, Visão do cliente e Triagem. Depois de injetar, esperar ~10 s até aparecerem os clientes 'Afetado'. Plano B: docker compose up --build num notebook ou o vídeo de backup (issue #23).\n\nRoteiro anterior desta tela (continua válido como extra): Simulador: a banca escolhe o tipo (fibra, energia, equipamento) e o local.; Incidentes: aparece com causa, área, clientes e linha do tempo.; Atendimento: buscar um cliente (ex.: CLI-00042) e ler a mensagem.; Métricas: tempo de detecção, falsos alarmes e acerto da causa.. Antes: painel aberto e logado, SIGNALX_AUTO_MASSIVE=false para a banca controlar. Um conduz o mouse (João), outro narra (Alex). Espere a detecção (\u003c 10 s) e leia em voz alta a causa encontrada. Plano B: vídeo de backup do issue #23.",
+      "source": "PR #57 (triagem, acompanhamento e visão do cliente); verificado ponta a ponta em 10/12",
       "visual": {}
+    },
+    {
+      "id": "agentes",
+      "chapter": "Demonstração",
+      "layout": "journey",
+      "title": "Dois agentes: triagem e acompanhamento.",
+      "lead": "Regras determinísticas, explicáveis linha a linha. Nenhuma IA no produto.",
+      "points": [
+        "Triagem: vincula cada chamado à causa raiz",
+        "Resposta imediata com status e previsão",
+        "Equipe trata o grupo, não chamado por chamado",
+        "Fecha em bloco e confere cliente por cliente"
+      ],
+      "speaker": "Hugo",
+      "seconds": 0,
+      "notes": "Tela de apoio para perguntas sobre os agentes (não precisa falar se a demo correu bem).\n\nComo funciona: o agente de triagem classifica cada chamado (customer_contacts) pela falha detectada: um grupo por incidente raiz. Fora dos grupos ficam 'Em triagem' (aguardando correlação) e 'Chamados individuais' (quedas isoladas). O status do chamado segue o grupo: resolver a causa raiz fecha todos. O agente de acompanhamento responde na hora com a mensagem do incidente e, ao fechar o grupo, confere o estado real da rede: cliente ainda offline vira pendência pós-normalização, não é encerrado. A qualidade da triagem é conferida contra a verdade do simulador (agrupado certo, agrupado errado, deveria ter sido agrupado).",
+      "source": "TriageService.java; TriageJudge.java; CustomerPortalController.java; README · Triage by root cause",
+      "visual": {}
+    },
+    {
+      "id": "arquitetura",
+      "chapter": "Funcionamento",
+      "layout": "architecture",
+      "title": "Confiável e repetível: testes e CI a cada mudança.",
+      "lead": "Simulador e detector não se conhecem: só conversam pela fila, como numa operadora real.",
+      "points": [
+        "Simulador: Java, semente fixa, 3.072 clientes",
+        "RabbitMQ: eventos, contatos e verdade",
+        "Detector: regras em Java, a cada 2 s",
+        "Incidentes: PostgreSQL + Flyway",
+        "CI: mvn verify (22 testes) · flutter analyze · build do container"
+      ],
+      "speaker": "Hugo",
+      "seconds": 25,
+      "notes": "FALA (EN): \"To keep demo results reliable and repeatable, automated backend tests prove the same SIGNALX_SEED consistently generates the exact same 3,072 customers, 12 areas, and automatic fault sequences. Live faults injected by the jury use a separate manualRandom generator so they don't disrupt the base scenario, and runId adds a boot suffix to avoid key collisions across restarts. Everything runs in GitHub Actions with mvn verify—with backend-build, flutter-analysis, and container-build passing—on Docker Compose with our Java API, RabbitMQ, PostgreSQL and Flutter.\"\n\nIndicação de cena (não falar): conferido em 10/12 — o CI da main roda mvn verify com 22 testes (inclui NetworkSimulatorTest e TopologyTest), todos passando, mais flutter-analysis e container-build. Um comando sobe tudo: docker compose up --build. Simulador e API são a mesma imagem Java 25 / Spring Boot 3.5 com papéis diferentes. A 'verdade' de cada falha injetada vai numa fila separada que só o módulo de métricas lê, para medirmos acerto sem o detector trapacear. No Render roda tudo em um processo com fila em memória porque o plano grátis não tem broker.",
+      "source": "README.md · Architecture; docs/decisions/0002",
+      "visual": {
+        "caption": "Topologia fictícia: 3 OLTs → 8 portas PON → 8 CTOs → 16 clientes, e 12 áreas de energia."
+      }
+    },
+    {
+      "id": "equipe",
+      "chapter": "Equipe",
+      "layout": "closing",
+      "title": "Equipe SignalX.",
+      "lead": "Cada estação do fluxo teve um dono.",
+      "points": [
+        "Alex: Simulador, roteiro e pitch",
+        "Vitor: Detector e regras",
+        "Davi: Incidentes e validação",
+        "Bernardo: Banco e documentação",
+        "João: Painel e design (Figma)",
+        "Hugo: Arquitetura, fila, CI e revisão"
+      ],
+      "speaker": "Hugo + todos",
+      "seconds": 12,
+      "notes": "FALA (EN): \"Red Signal Alert cuts duplicate tickets and unnecessary dispatches, answers customers in seconds and closes tickets by root cause, not one by one—communicating proactively with customers. You can try it yourselves as a customer, on your phone. Thank you—we're ready for your questions!\"\n\nIndicação de cena (não falar): mostrar a URL/QR do painel e o usuário demo para a banca testar a Visão do cliente. Cada um diz o próprio nome e a sua parte em uma frase. Confirmem os papéis entre vocês antes do Demo Day.",
+      "source": "README.md · Repository map and owners",
+      "visual": {
+        "question": "Obrigado! Perguntas?"
+      }
     },
     {
       "id": "resultados",
@@ -214,17 +311,19 @@
       "title": "Resultados medidos na nossa rede sintética.",
       "lead": "Números da aba Métricas, comparados com a verdade publicada pelo simulador.",
       "points": [
+        "3.072: clientes sintéticos",
         "~8,5 s: tempo de detecção (meta \u003c 10 s)",
         "0: falsos alarmes nos testes",
-        "100%: acerto da causa",
-        "3.072: clientes sintéticos"
+        "98–100%: chamados agrupados corretamente",
+        "\u003c 1,2 s: primeira resposta ao cliente",
+        "38: chamados fechados com uma única ação"
       ],
-      "speaker": "Davi (sugestão)",
-      "seconds": 35,
-      "notes": "Atualize estes números com a medição final da main antes do Demo Day. Diga como medimos: o incidente casa com a falha quando se sobrepõem no tempo e compartilham ≥ 50% dos clientes; tempo de detecção = abertura do incidente − início da falha.",
-      "source": "Aba Métricas; DemoMetrics.java; medição de 09/12",
+      "speaker": "Hugo (reserva: mostrar se sobrar tempo)",
+      "seconds": 0,
+      "notes": "FALA (EN, opcional se faltar tempo): \"On our synthetic network: detection under ten seconds, zero false alarms, triage right 98 to 100 percent of the time, customers answered in about a second, and 38 tickets closed with a single action.\"\n\nIndicação de cena (não falar): detecção/falsos alarmes/causa: medição de 09/12 na main. Triagem, 1ª resposta e fechamento em bloco: medidos em 10/12 numa execução local ponta a ponta (fibra rompida em PON-01-04). Se der tempo, abrir a aba Métricas e a aba Triagem e ler os números ao vivo. Acerto da causa (100%) segue nos slides do pitch. Atualize estes números com a medição final da main antes do Demo Day. Diga como medimos: o incidente casa com a falha quando se sobrepõem no tempo e compartilham ≥ 50% dos clientes; tempo de detecção = abertura do incidente − início da falha.",
+      "source": "Aba Métricas; DemoMetrics.java; medição de 09/12; TriageService (PR #57), execução local de 10/12",
       "visual": {
-        "note": "Dados sintéticos. Medido na main em 09/12; atualizar antes da apresentação."
+        "note": "Dados sintéticos. Detecção: main em 09/12. Triagem e fechamento: execução local em 10/12."
       }
     },
     {
@@ -239,8 +338,8 @@
         "Na equipe: Mensagens viram issues e mural do hub com Claude, conferidas por uma pessoa.",
         "Enunciado: Foi colado em um assistente para organizar requisitos, contra a orientação da organização. Declaramos isso."
       ],
-      "speaker": "Hugo (sugestão)",
-      "seconds": 40,
+      "speaker": "Hugo (reserva: se perguntarem sobre IA)",
+      "seconds": 0,
       "notes": "Fale com calma e sem se justificar demais. A interpretação do problema e as decisões apresentadas são da equipe. Detalhes em docs/ai-usage.md e na seção IA do hub. Cada pessoa completa onde usou IA na sua parte.",
       "source": "docs/ai-usage.md (PR #26); hub /hub/#ia",
       "visual": {
@@ -257,35 +356,13 @@
         "Estado da detecção em memória: reiniciar a API fecha incidentes abertos.",
         "Limiares fixos, ajustados para a rede sintética, não para dados reais.",
         "Sem SMS/WhatsApp real e sem papéis de usuário.",
-        "Próximos: mapa, previsão de restabelecimento e resumo por IA, opcionais."
+        "Próximos: integração real de SMS/WhatsApp e resumo por IA, opcionais."
       ],
-      "speaker": "Bernardo (sugestão)",
-      "seconds": 30,
-      "notes": "Mostrar os limites passa confiança. Use a seção Limitations do README.",
+      "speaker": "Reserva (perguntas)",
+      "seconds": 0,
+      "notes": "Tela de reserva: usar só se perguntarem por limitações. Mapa e previsão de restabelecimento já foram entregues (PR #58 e #46/#49). Mostrar os limites passa confiança. Use a seção Limitations do README.",
       "source": "README.md · Limitations",
       "visual": {}
-    },
-    {
-      "id": "equipe",
-      "chapter": "Equipe",
-      "layout": "closing",
-      "title": "Equipe SignalX.",
-      "lead": "Cada estação do fluxo teve um dono.",
-      "points": [
-        "Alex: Simulador, roteiro e pitch",
-        "Vitor: Detector e regras",
-        "Davi: Incidentes e validação",
-        "Bernardo: Banco e documentação",
-        "João: Painel e design (Figma)",
-        "Hugo: Arquitetura, fila, CI e revisão"
-      ],
-      "speaker": "Todos",
-      "seconds": 20,
-      "notes": "Cada um diz o próprio nome e a sua parte em uma frase. Confirmem os papéis entre vocês antes do Demo Day.",
-      "source": "README.md · Repository map and owners",
-      "visual": {
-        "question": "Obrigado! Perguntas?"
-      }
     }
   ]
 }</script>

@@ -344,5 +344,55 @@
       "slide": "demo",
       "enabled": true
     }
+  ],
+  "appendix": [
+    {
+      "id": "custos",
+      "on": "equipe",
+      "button": "costs",
+      "chapter": "Team reference · costs",
+      "layout": "metrics",
+      "title": "What it costs to run and to implement.",
+      "lead": "Rough numbers for a pilot with one regional ISP. Estimates for discussion, not a quote.",
+      "points": [
+        "R$ 0: today's demo (Render and Neon free plans)",
+        "≈ R$ 1–1.5k/month: production pilot infra: app, PostgreSQL, RabbitMQ, backups and monitoring",
+        "≈ R$ 0.05–0.10: per real SMS: a 128-customer incident (start + end notice) ≈ R$ 13–26",
+        "≈ 3–4 months: integration: network telemetry, CRM/ticketing, SMS gateway, logins and roles",
+        "≈ R$ 150–300k: one-off implementation with a team of 3",
+        "≈ 59%: of customer contacts never became a ticket in our runs (each call avoided ≈ R$ 8–15)"
+      ],
+      "speaker": "Team only",
+      "seconds": 0,
+      "notes": "Only answer if asked. How we got these numbers (all estimates, confirm with providers before quoting):\n• Demo today: Render free web service + Neon free PostgreSQL = R$ 0.\n• Pilot infra: 1 app instance (2 vCPU / 4 GB) ≈ US$ 50–85, managed PostgreSQL ≈ US$ 50–80, managed RabbitMQ ≈ US$ 20–50, backups + logs/monitoring ≈ US$ 30–50 → ≈ US$ 150–265/month ≈ R$ 0.8–1.5k at US$ 1 ≈ R$ 5.5.\n• SMS: bulk SMS in Brazil is usually quoted around R$ 0.05–0.10 per message; 128 customers × 2 messages = 256 SMS.\n• Integration: the simulator is replaced by real telemetry (OLT/NMS alarms, ONU state), contacts come from the ISP's CRM/ticketing, SMS/WhatsApp go through a gateway, plus login/roles and hardening. 3 people × 3–4 months ≈ 1,500–2,000 hours; at R$ 100–150/h ≈ R$ 150–300k.\n• Savings: 58.7% = tickets avoided measured in our end-to-end run on 12/11 (37 linked contacts vs 26 individual tickets). R$ 8–15 per support call is an assumed market range, not a measured value; a truck roll avoided is worth far more.",
+      "source": "Team estimate, 12/11/2026. Measured: tickets avoided (local end-to-end run, PR #64). Everything else: assumptions to confirm.",
+      "visual": {
+        "note": "Estimates, not quotes. Assumes US$ 1 ≈ R$ 5.5 and typical market prices; confirm with providers."
+      }
+    },
+    {
+      "id": "monetizacao",
+      "on": "equipe",
+      "button": "business model",
+      "chapter": "Team reference · business model",
+      "layout": "metrics",
+      "title": "How we would make money with it.",
+      "lead": "B2B for regional ISPs: they pay per subscriber monitored and get it back in calls and truck rolls they no longer have.",
+      "points": [
+        "R$ 0.05–0.15: per subscriber/month (SaaS): an ISP with 50k subscribers ≈ R$ 2.5–7.5k/month",
+        "R$ 30–80k: setup and integration per ISP (one-off)",
+        "3 plans: Detect + notify · + triage and follow-up agents · + field dispatch, team dashboards and SLA",
+        "Usage: SMS/WhatsApp passed through at cost plus a margin",
+        "Partners: white label with network-management (OSS/NMS) vendors and the operator itself",
+        "Internal use: first in our own companies, as client zero and showcase"
+      ],
+      "speaker": "Team only",
+      "seconds": 0,
+      "notes": "Only answer if asked. Pitch it as: the ISP pays less than what one avoided ticket wave costs.\n• Example: ISP with 50k subscribers × R$ 0.05–0.15 = R$ 2.5–7.5k/month. If one mass failure per week makes ~35% of 128 affected customers call and SignalX avoids ~59% of those tickets, that is ~26 calls avoided per incident; the bigger saving is truck rolls not sent per customer.\n• Market: Brazil has thousands of regional ISPs (Anatel small providers), most without NOC tools of this kind.\n• Plans map to what exists: detection + notification (MVP), triage + follow-up agents (PR #57), field order (PR #65); dashboards per team is a next step (reserve screen 17).\n• Prices are a proposal for discussion, not validated with customers.",
+      "source": "Team proposal, 12/11/2026. Not validated with customers.",
+      "visual": {
+        "note": "Proposal for discussion; prices not validated with customers."
+      }
+    }
   ]
 }

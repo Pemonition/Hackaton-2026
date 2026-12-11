@@ -60,6 +60,7 @@ details{margin-top:8px;color:var(--muted);font-size:.9rem}summary{cursor:pointer
 <li>Presentation in full screen; <b>N</b> shows the notes, arrow keys move on.</li>
 <li>Plan B: <code>docker compose up --build</code> on a laptop, or the backup video.</li>
 <li>At the end, show the QR/URL and the demo account so the jury can try it as a customer.</li></ol></section>
+<section class="box"><h3>Hidden team reference (only if asked)</h3><p>Costs and business model are not on any screen. On the last screen (Team), bottom right, there are two faint links: <b>costs · business model</b>. Keys: <b>C</b> = costs, <b>B</b> = business model. Do not bring them up yourselves; open them only if the jury asks.</p></section>
 <h2 class="sec">Speaking parts, in order</h2>
 ${speaking.map(s=>card(s,false)).join('\n')}
 <h2 class="sec">Reserve screens (only if asked or time allows)</h2>

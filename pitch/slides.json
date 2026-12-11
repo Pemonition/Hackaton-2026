@@ -1,10 +1,10 @@
 {
   "title": "SignalX · Red Signal Alert",
-  "footer": "SignalX (EQ7) · Hackathon 2026 · Desafio #8 Unifique",
+  "footer": "SignalX (EQ7) · Hackathon 2026 · Desafio #9 Unifique",
   "slides": [
     {
       "type": "title",
-      "kicker": "SignalX (EQ7) · Desafio #8 — Unifique",
+      "kicker": "SignalX (EQ7) · Desafio #9 — Unifique",
       "title": "Red Signal Alert",
       "subtitle": "Detecção em tempo real de falhas massivas na rede de fibra, um único incidente por falha e aviso proativo ao cliente.",
       "notes": "Abrir com a dor: quando uma fibra rompe, centenas de clientes ligam ao mesmo tempo. Nós transformamos esse caos em um incidente só."

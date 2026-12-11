@@ -274,6 +274,7 @@ class _Sidebar extends StatelessWidget {
     (Icons.headset_mic_outlined, 'Atendimento'),
     (Icons.science_outlined, 'Simulador'),
     (Icons.insights_outlined, 'Métricas'),
+    (Icons.forum_outlined, 'Central (extra)'),
   ];
 
   @override

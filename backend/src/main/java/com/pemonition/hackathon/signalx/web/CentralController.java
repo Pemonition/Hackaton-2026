@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,6 +26,8 @@ public class CentralController {
     private static final int MAX_TEXT = 280;
     static final int MIN_UPDATE = 3;
     static final int MAX_UPDATE = 240;
+    static final int MAX_LOCAL_AGENT_TEXT = 600;
+    static final int MAX_LOCAL_AGENT_CLAIM = 10;
 
     private final CentralService central;
 
@@ -65,5 +68,36 @@ public class CentralController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mensagem muito longa (máximo " + MAX_TEXT + " caracteres).");
         }
         return central.manualMessage(customerId, text);
+    }
+
+    /**
+     * Demo-only local agent bridge (Claude on the presenter's PC, see {@code tools/local-agent}). Claims up to
+     * {@code max} conversations waiting for a personalised follow-up, each leased for a minute ({@code max=0}:
+     * heartbeat only, keeps the panel's "connected" status). 404 when off.
+     */
+    @GetMapping("/local-agent/pending")
+    public List<CentralService.LocalAgentItem> localAgentPending(@RequestParam(defaultValue = "3") int max) {
+        return central.claimLocalAgent(Math.clamp(max, 0, MAX_LOCAL_AGENT_CLAIM));
+    }
+
+    /** Body {@code {"text": "..."}} (1 to {@value #MAX_LOCAL_AGENT_TEXT} characters, control characters removed). */
+    @PostMapping("/local-agent/replies/{conversationId}")
+    public Conversation localAgentReply(@PathVariable String conversationId,
+                                        @RequestBody(required = false) Map<String, String> body) {
+        var text = cleanLocalAgentText(body == null ? null : body.get("text"));
+        if (text.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escreva a resposta do agente local.");
+        }
+        if (text.length() > MAX_LOCAL_AGENT_TEXT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Resposta muito longa (máximo " + MAX_LOCAL_AGENT_TEXT + " caracteres).");
+        }
+        return central.localAgentReply(conversationId, text);
+    }
+
+    /** Control characters become spaces, runs of whitespace collapse, ends are trimmed. */
+    public static String cleanLocalAgentText(String text) {
+        if (text == null) return "";
+        return text.replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").strip();
     }
 }

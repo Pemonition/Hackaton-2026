@@ -63,7 +63,18 @@ public class CentralService {
     public record Feed(boolean aiActive, String customerModel, String agentModel, int autoPerMinute,
                        CentralAgents.Stats stats, List<Conversation> conversations,
                        /* Peak mode (additive). */
-                       List<CentralAgents.IncidentDesk> incidents, int keptConversations, int feedSize) {}
+                       List<CentralAgents.IncidentDesk> incidents, int keptConversations, int feedSize,
+                       /* Demo-only local agent (Claude on the presenter's PC); additive, off by default. */
+                       LocalAgentQueue.Status localAgent) {}
+
+    /** What the local agent needs to write a follow-up: only facts the system computed, plus the chat so far. */
+    public record LocalAgentItem(String conversationId, String customerId, String customerLabel, String persona,
+                                 String personaDescription, String situation, String incidentCode,
+                                 String causeLabel, String areas, String restoration, String fieldTeam,
+                                 boolean smsNoticeSent, String latestTeamUpdate,
+                                 List<LocalAgentLine> lines) {}
+
+    public record LocalAgentLine(String from, String text) {}
 
     public record UpdateResult(UUID incidentId, String code, int openConversations, String message) {}
 
@@ -78,6 +89,8 @@ public class CentralService {
     private final String customerModel;
     private final String agentModel;
     private final int autoPerMinute;
+    private final boolean localAgentEnabled;
+    private final LocalAgentQueue localAgent;
     private final ScheduledExecutorService poller = Executors.newSingleThreadScheduledExecutor(runnable -> {
         var thread = new Thread(runnable, "central-poller");
         thread.setDaemon(true);
@@ -100,7 +113,9 @@ public class CentralService {
                           @Value("${signalx.central.ai-enabled:false}") boolean aiEnabled,
                           @Value("${signalx.central.customer-model:claude-haiku-5-5}") String customerModel,
                           @Value("${signalx.central.agent-model:claude-opus-5-5}") String agentModel,
-                          @Value("${signalx.central.auto-per-minute:4}") int autoPerMinute) {
+                          @Value("${signalx.central.auto-per-minute:4}") int autoPerMinute,
+                          @Value("${signalx.central.local-agent.enabled:false}") boolean localAgentEnabled,
+                          @Value("${signalx.central.local-agent.per-minute:6}") int localAgentPerMinute) {
         this.jdbc = jdbc;
         this.support = support;
         this.bus = bus;
@@ -119,6 +134,12 @@ public class CentralService {
             log.info("Central SignalX: templates only (set SIGNALX_AI_ENABLED=true and ANTHROPIC_API_KEY for AI)");
         }
         this.agents = new CentralAgents(templates, ai, this.autoPerMinute, KEEP);
+        this.localAgentEnabled = localAgentEnabled;
+        this.localAgent = new LocalAgentQueue(localAgentPerMinute);
+        if (localAgentEnabled) {
+            log.info("Central SignalX: local agent bridge on (demo only; up to {} automatic conversations/min)",
+                    Math.max(0, localAgentPerMinute));
+        }
         poller.scheduleWithFixedDelay(this::pollSafely, 5, 3, TimeUnit.SECONDS);
     }
 
@@ -132,7 +153,56 @@ public class CentralService {
     public Feed feed(UUID incidentId) {
         var snapshot = agents.snapshot(incidentId, FEED_SIZE);
         return new Feed(agents.aiAvailable(), customerModel, agentModel, autoPerMinute, snapshot.stats(),
-                snapshot.conversations(), snapshot.incidents(), snapshot.kept(), FEED_SIZE);
+                snapshot.conversations(), snapshot.incidents(), snapshot.kept(), FEED_SIZE,
+                localAgent.status(localAgentEnabled, Instant.now()));
+    }
+
+    public boolean localAgentEnabled() {
+        return localAgentEnabled;
+    }
+
+    /** Claims up to {@code max} conversations for the local agent (each leased for a minute). */
+    public List<LocalAgentItem> claimLocalAgent(int max) {
+        requireLocalAgent();
+        var items = new java.util.ArrayList<LocalAgentItem>();
+        for (var id : localAgent.claim(max, Instant.now())) {
+            var conversation = agents.conversation(id);
+            if (conversation == null) {
+                localAgent.drop(id);
+                continue;
+            }
+            var facts = conversation.facts();
+            var persona = CentralModel.Persona.of(facts.customerId());
+            var label = facts.firstName().isEmpty() ? facts.customerId() : facts.firstName() + " (" + facts.customerId() + ")";
+            items.add(new LocalAgentItem(id, facts.customerId(), label, persona.label(), persona.description(),
+                    facts.situation(), facts.incidentCode(), facts.causeLabel(), facts.incidentAreas(),
+                    facts.restorationLabel(), facts.fieldTeam(), facts.noticedBefore(),
+                    agents.latestTeamUpdate(conversation.incidentId()),
+                    conversation.lines().stream().map(line -> new LocalAgentLine(line.from(), line.text())).toList()));
+        }
+        return items;
+    }
+
+    /** The local agent's follow-up. {@code text} must already be validated. */
+    public Conversation localAgentReply(String conversationId, String text) {
+        requireLocalAgent();
+        if (agents.conversation(conversationId) == null) {
+            localAgent.drop(conversationId);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversa não encontrada.");
+        }
+        if (!localAgent.complete(conversationId, Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Conversa não está pendente para o agente local.");
+        }
+        agents.appendLocalAgent(conversationId, text);
+        return agents.conversation(conversationId);
+    }
+
+    private void requireLocalAgent() {
+        if (!localAgentEnabled) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Agente local desligado.");
+    }
+
+    private void offerLocalAgent(Conversation conversation, boolean manual) {
+        if (localAgentEnabled && conversation != null) localAgent.offer(conversation.id(), manual, Instant.now());
     }
 
     /**
@@ -148,8 +218,10 @@ public class CentralService {
         bus.publish(Channel.NETWORK, new NetworkEvent(Contract.SCHEMA_VERSION, eventId, EventType.CUSTOMER_CONTACT,
                 facts.customerId(), null, null, now));
         var incidentId = describe(lookup);
-        return agents.answer(new CentralAgents.Incoming(eventId, "MANUAL", facts, incidentId, now, now,
+        var conversation = agents.answer(new CentralAgents.Incoming(eventId, "MANUAL", facts, incidentId, now, now,
                 text, false), agents.aiAvailable());
+        offerLocalAgent(conversation, true);
+        return conversation;
     }
 
     /**
@@ -226,8 +298,9 @@ public class CentralService {
                 var lookup = support.lookup(contact.customerId());
                 var facts = withFieldTeam(facts(lookup, contact.occurredAt()), lookup);
                 var incidentId = describe(lookup);
-                agents.answer(new CentralAgents.Incoming(contact.eventId(), "AUTO", facts, incidentId,
-                        contact.occurredAt(), pickedAt, null, true), useAi);
+                var conversation = agents.answer(new CentralAgents.Incoming(contact.eventId(), "AUTO", facts,
+                        incidentId, contact.occurredAt(), pickedAt, null, true), useAi);
+                offerLocalAgent(conversation, false);
             } catch (RuntimeException exception) {
                 agents.dropped();
                 log.warn("Central conversation failed for {}: {}", contact.customerId(), exception.getMessage());

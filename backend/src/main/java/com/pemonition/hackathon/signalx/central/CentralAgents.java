@@ -279,6 +279,32 @@ public class CentralAgents {
         state(into);
     }
 
+    /** A kept conversation by id, or null (evicted or unknown). */
+    public synchronized Conversation conversation(String conversationId) {
+        return kept.get(conversationId);
+    }
+
+    /** The last update the team typed for an incident, or null. */
+    public synchronized String latestTeamUpdate(UUID incidentId) {
+        if (incidentId == null) return null;
+        var state = incidents.get(incidentId);
+        return state == null ? null : state.lastUpdate;
+    }
+
+    /**
+     * Appends a follow-up written by the local agent (Claude on the presenter's PC, demo only). Counted as an
+     * AI text. Returns false when the conversation is no longer kept.
+     */
+    public synchronized boolean appendLocalAgent(String conversationId, String text) {
+        var conversation = kept.get(conversationId);
+        if (conversation == null) return false;
+        var lines = new ArrayList<>(conversation.lines());
+        lines.add(new Line(Instant.now(), "CENTRAL", text, true, Line.LOCAL_AGENT));
+        put(conversation.withLines(lines));
+        aiMessages++;
+        return true;
+    }
+
     public synchronized int openCount(UUID incidentId) {
         var count = 0;
         for (var conversation : kept.values()) {

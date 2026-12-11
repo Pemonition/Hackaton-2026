@@ -55,6 +55,8 @@ built from the support desk's facts (massive failure, isolated outage, under ana
 as any customer. It uses fixed templates by default; to let Claude write the messages set `SIGNALX_AI_ENABLED=true`
 and `ANTHROPIC_API_KEY` (keep the key in `.env` or the host's secret store). `SIGNALX_CENTRAL_AUTO_PER_MINUTE`
 (default 4) limits automatic conversations. See [docs/ai-usage.md](docs/ai-usage.md).
+For a live demo, an optional local agent (`SIGNALX_LOCAL_AGENT_ENABLED=true`, off by default) lets Claude on the
+presenter's PC add a personalised follow-up; see [tools/local-agent](tools/local-agent/README.md).
 
 ## Architecture
 

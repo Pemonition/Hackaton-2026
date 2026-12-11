@@ -7,6 +7,7 @@ const root=dirname(fileURLToPath(import.meta.url));
 const read=name=>readFile(join(root,name),'utf8');
 const content=createRequire(import.meta.url)('./content-core.cjs');
 const data=content.validate(JSON.parse(await read('conteudo.json')));
+for(const s of data.slides)for(const k of ['link1','link2'])if(s.visual[k]){const id=s.visual[k].split('|')[0].trim();if(!data.slides.some(x=>x.id===id))throw new Error(`Screen "${s.id}": visual.${k} points to unknown screen "${id}"`);}
 const qr=JSON.parse(await read('demo-qr.json'));
 const dataUri=async(file,type)=>`data:${type};base64,${(await readFile(join(root,'..','brand',file))).toString('base64')}`;
 const brand={mark:await dataUri('signalx-mark.png','image/png'),logo:await dataUri('signalx-logo.jpg','image/jpeg'),favicon:await dataUri('favicon-64.png','image/png')};

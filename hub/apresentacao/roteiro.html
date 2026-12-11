@@ -90,7 +90,7 @@ details{margin-top:8px;color:var(--muted);font-size:.9rem}summary{cursor:pointer
 <article class="card reserve"><header><span class="who">Reserve (questions)</span><span class="time">reserve</span></header>
 <h2><a href="presentation.html#limites" target="_blank" rel="noopener">Screen 15</a> · Known limits and next steps.</h2>
 
-<details><summary>Notes and stage directions</summary><p>Reserve screen: use only if asked about limitations. The map and restoration estimate are already delivered (PR #58 and #46/#49). Showing limits builds trust. See the Limitations section of the README.</p></details></article>
+<details><summary>Notes and stage directions</summary><p>Reserve screen: use only if asked about limitations. The map and restoration estimate are already delivered (PR #58 and #46/#49). Showing limits builds trust. See the Limitations section of the README. The &quot;optional AI summary&quot; is now part of the AI next steps: open the AI · next screen (ia-futuro, link top right); AI cost per message is on AI · costs (ia-custos).</p></details></article>
 <article class="card reserve"><header><span class="who">Reserve (questions: what next?)</span><span class="time">reserve</span></header>
 <h2><a href="presentation.html#proximos-agentes" target="_blank" rel="noopener">Screen 16</a> · Next: more agents along the incident.</h2>
 
@@ -99,5 +99,13 @@ details{margin-top:8px;color:var(--muted);font-size:.9rem}summary{cursor:pointer
 <h2><a href="presentation.html#dashboards-equipes" target="_blank" rel="noopener">Screen 17</a> · Next: dashboards each team shapes for itself.</h2>
 
 <details><summary>Notes and stage directions</summary><p>Reserve screen, mockup only: not built. All cards come from endpoints the panel already calls (/api/incidents, /api/metrics, /api/support, /api/topology). The layout would be saved per team; agents could suggest cards based on what each team opens most.</p></details></article>
+<article class="card reserve"><header><span class="who">Reserve (questions: what does the AI cost?)</span><span class="time">reserve</span></header>
+<h2><a href="presentation.html#ia-custos" target="_blank" rel="noopener">Screen 18</a> · AI where it pays: cost per model.</h2>
+
+<details><summary>Notes and stage directions</summary><p>Reserve screen: open only if asked about AI cost or the business model (discreet link &quot;AI · costs&quot; top right on the demo, agents, AI and limits screens).<br><br>How we calculated (estimate, not a quote): ~1,500 input + ~200 output tokens per customer message (facts block + conversation + answer). 1,000 messages = 1.5M input + 0.2M output tokens.<br>• Haiku 5.5: 1.5 × US$ 0.10 + 0.2 × US$ 0.50 = US$ 0.15 + US$ 0.10 = US$ 0.25.<br>• Opus 5.5: 1.5 × US$ 4 + 0.2 × US$ 20 = US$ 6 + US$ 4 = US$ 10.<br>Today the Central SignalX extra uses templates by default; setting SIGNALX_AI_ENABLED=true lets Claude write the messages, limited by SIGNALX_CENTRAL_AUTO_PER_MINUTE (default 4), and any failure falls back to the template. The business model (base plan + AI add-on by volume) is a proposal for discussion, not a price list.</p></details></article>
+<article class="card reserve"><header><span class="who">Reserve (questions: what next with AI?)</span><span class="time">reserve</span></header>
+<h2><a href="presentation.html#ia-futuro" target="_blank" rel="noopener">Screen 19</a> · Next: where AI helps the operation.</h2>
+
+<details><summary>Notes and stage directions</summary><p>Reserve screen: open only if asked how AI could help (discreet link &quot;AI · next&quot; top right on the demo, agents, AI and limits screens). Nothing here is built. Keep the line: explainable rules make the decisions; AI writes and suggests; a person approves anything that goes to customers or outside the company. Cost per message is on the previous screen (AI · costs).</p></details></article>
 <p class="sub">Generated from <code>hub/apresentacao/conteudo.json</code> by <code>build.mjs</code>. Edit the JSON and run <code>node hub/apresentacao/build.mjs</code>.</p>
 </main></body></html>

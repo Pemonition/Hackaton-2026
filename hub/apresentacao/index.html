@@ -35,6 +35,8 @@
 [data-mode=official] .toolbar{display:none}[data-mode=official] .slide{min-height:calc(100svh - 78px)}
 .appendix-links{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:28px;opacity:.28;font-size:11px;color:var(--muted);transition:opacity .2s}.appendix-links:hover,.appendix-links:focus-within{opacity:1}.appendix-links button{padding:4px 6px;font-size:11px;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}#appendix-dialog{width:min(1180px,96vw);max-width:96vw}#appendix-dialog h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(28px,3vw,42px);letter-spacing:-1px;margin:6px 0 10px}#appendix-dialog .lead{font-size:18px;color:var(--muted);line-height:1.45}#appendix-dialog .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#appendix-dialog .metric strong{font-size:clamp(26px,2.6vw,36px);line-height:1.1;letter-spacing:-1px}#appendix-dialog .metric span{font-size:14px}#appendix-dialog .slide-eyebrow{margin-top:-30px}@media(max-width:700px){#appendix-dialog .metric-grid{grid-template-columns:1fr}}.appendix-notes{white-space:pre-line;font-size:14px;line-height:1.6}@media print{.appendix-links{display:none!important}}
 .rsa-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}.rsa-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:8px;background:#e8f1f1}.rsa-word{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.15}.rsa-word strong{font-size:22px;font-weight:700;color:#25313b}.rsa-word small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#687580;margin-top:3px}
+.slide{position:relative}.jump-links{position:absolute;top:10px;right:clamp(12px,2vw,28px);display:flex;gap:4px;z-index:2;opacity:.32;transition:opacity .2s}.jump-links:hover,.jump-links:focus-within{opacity:1}.jump-links a{padding:3px 7px;border-radius:4px;font-size:11px;line-height:1.3;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}.jump-links a:hover{color:var(--ink);background:color-mix(in srgb,var(--muted) 12%,transparent)}
+@media print{.jump-links{display:none!important}}
 
 .brand-mark{padding:0;background:transparent}.brand-mark svg,.brand-mark img{display:block;width:100%;height:100%;border-radius:7px}.cover-logo{display:block;height:clamp(120px,16vh,190px);width:auto;border-radius:16px;margin-bottom:22px;box-shadow:0 18px 50px #0d1b2a40}</style>
 </head>
@@ -267,7 +269,10 @@
       "seconds": 80,
       "notes": "LINE: \"Detecting the failure is half the problem. The other half is the support queue. So we added two agents. They're deterministic rules, not AI: every decision can be explained line by line.\"\n[Simulador → inject Fiber cut on a PON] \"A fiber cut just hit this area.\"\n[Visão do cliente (customer view) → pick a customer marked 'Afetado'] \"This is what a simulated customer sees. Before calling us, they already got an SMS saying we know about the failure. They open a ticket anyway…\" [click 'Abrir chamado'] \"…and in under a second the triage agent links it to the root-cause incident, and the follow-up agent answers with the status and the estimated restoration time. No one waited in a queue.\"\n[Triagem (triage)] \"Here's the support team's view. Instead of dozens of separate tickets, they see one group per root cause: each dot is a ticket. Dozens of calls became a handful of work fronts. And triage quality is checked against the simulator's ground truth, so we can prove the grouping is right.\"\n[click 'Resolver causa raiz · encerra N chamados'] \"The team fixes the root cause once… and every ticket in the group closes together. The agent also checks each customer: if someone is still offline, their ticket stays open as a follow-up instead of being closed by mistake.\"\n[Visão do cliente] \"And the customer sees 'Encerrado' plus the restoration SMS. One action, dozens of tickets resolved, customers informed at every step.\"\n\nStage direction (do not say): before presenting, open Render 5 minutes early (the free plan wakes up slowly), sign in with the demo account and keep the Simulador, Visão do cliente and Triagem tabs open. After injecting, wait ~10 s until customers marked 'Afetado' appear. Plan B: docker compose up --build on a laptop, or the backup video (issue #23). Previous version of this screen (still valid as an extra): Simulator: the jury picks type and location; Incidents: cause, area, customers and timeline; Support: look up a customer (e.g. CLI-00042) and read the message; Metrics: detection time, false alarms and cause accuracy.",
       "source": "PR #57 (triage, follow-up and customer view); verified end to end on 12/10",
-      "visual": {}
+      "visual": {
+        "link1": "ia-custos|AI · costs",
+        "link2": "ia-futuro|AI · next"
+      }
     },
     {
       "id": "agentes",
@@ -285,7 +290,10 @@
       "seconds": 0,
       "notes": "Backup screen for questions about the agents (no need to present it if the demo went well).\n\nHow it works: the triage agent files each ticket (customer_contacts) under the detected failure: one group per root incident. Outside the groups are 'Em triagem' (waiting for correlation) and 'Chamados individuais' (isolated drops). A ticket's status follows its group: resolving the root cause closes them all. The follow-up agent answers immediately with the incident message and, when the group closes, checks the real network state: a customer still offline becomes a post-restoration follow-up instead of being closed. Triage quality is checked against the simulator's ground truth (grouped right, grouped wrong, should have been grouped).",
       "source": "TriageService.java; TriageJudge.java; CustomerPortalController.java; README · Triage by root cause",
-      "visual": {}
+      "visual": {
+        "link1": "ia-custos|AI · costs",
+        "link2": "ia-futuro|AI · next"
+      }
     },
     {
       "id": "arquitetura",
@@ -369,7 +377,9 @@
       "notes": "Speak calmly, without over-justifying. The interpretation of the problem and the decisions presented are the team's. Details in docs/ai-usage.md and the AI section of the hub.",
       "source": "docs/ai-usage.md (PR #26); hub /hub/#ia",
       "visual": {
-        "question": "Questions about our AI use?"
+        "question": "Questions about our AI use?",
+        "link1": "ia-custos|AI · costs",
+        "link2": "ia-futuro|AI · next"
       }
     },
     {
@@ -382,13 +392,16 @@
         "Detection state lives in memory: restarting the API closes open incidents.",
         "Fixed thresholds, tuned for the synthetic network, not real data.",
         "No real SMS/WhatsApp and no user roles.",
-        "Next: real SMS/WhatsApp integration and an optional AI summary."
+        "Next: real SMS/WhatsApp integration; AI that writes and suggests, with a person approving (AI · next)."
       ],
       "speaker": "Reserve (questions)",
       "seconds": 0,
-      "notes": "Reserve screen: use only if asked about limitations. The map and restoration estimate are already delivered (PR #58 and #46/#49). Showing limits builds trust. See the Limitations section of the README.",
+      "notes": "Reserve screen: use only if asked about limitations. The map and restoration estimate are already delivered (PR #58 and #46/#49). Showing limits builds trust. See the Limitations section of the README. The \"optional AI summary\" is now part of the AI next steps: open the AI · next screen (ia-futuro, link top right); AI cost per message is on AI · costs (ia-custos).",
       "source": "README.md · Limitations",
-      "visual": {}
+      "visual": {
+        "link1": "ia-custos|AI · costs",
+        "link2": "ia-futuro|AI · next"
+      }
     },
     {
       "id": "proximos-agentes",
@@ -427,6 +440,47 @@
       "visual": {
         "note": "Mockup of a next step, not built in the MVP. Same data and rules as today."
       }
+    },
+    {
+      "id": "ia-custos",
+      "chapter": "Business model",
+      "layout": "metrics",
+      "title": "AI where it pays: cost per model.",
+      "lead": "Rules answer every customer for free today. AI is an add-on, priced by volume. Prices are list prices; the rest is our estimate.",
+      "points": [
+        "$0: Today: templates (rules) answer every customer. AI is optional, capped per minute and falls back to templates.",
+        "$0.25: approx. per 1,000 customer messages with Claude Haiku 5.5 (US$ 0.10 in / US$ 0.50 out per 1M tokens).",
+        "$10: approx. per 1,000 customer messages with Claude Opus 5.5 (US$ 4 in / US$ 20 out per 1M tokens).",
+        "Core: Base plan: detection, incidents, triage and template messages.",
+        "Add-on: AI conversations and reports priced by message volume. Haiku by default, Opus only for complex cases and reports.",
+        "Local: A local-agent mode exists only as a demo: runs on one machine, slow, not for production."
+      ],
+      "speaker": "Reserve (questions: what does the AI cost?)",
+      "seconds": 0,
+      "notes": "Reserve screen: open only if asked about AI cost or the business model (discreet link \"AI · costs\" top right on the demo, agents, AI and limits screens).\n\nHow we calculated (estimate, not a quote): ~1,500 input + ~200 output tokens per customer message (facts block + conversation + answer). 1,000 messages = 1.5M input + 0.2M output tokens.\n• Haiku 5.5: 1.5 × US$ 0.10 + 0.2 × US$ 0.50 = US$ 0.15 + US$ 0.10 = US$ 0.25.\n• Opus 5.5: 1.5 × US$ 4 + 0.2 × US$ 20 = US$ 6 + US$ 4 = US$ 10.\nToday the Central SignalX extra uses templates by default; setting SIGNALX_AI_ENABLED=true lets Claude write the messages, limited by SIGNALX_CENTRAL_AUTO_PER_MINUTE (default 4), and any failure falls back to the template. The business model (base plan + AI add-on by volume) is a proposal for discussion, not a price list.",
+      "source": "Anthropic API model pricing table (list prices per 1M tokens), as of 2026-11. Token counts per message: team assumption. backend application.properties (signalx.central.*), ClaudeCentralWriter.java.",
+      "visual": {
+        "note": "Estimate and proposal, not a quote. US dollars. Assumes ~1,500 input + ~200 output tokens per customer message; Anthropic list prices as of 2026-11."
+      }
+    },
+    {
+      "id": "ia-futuro",
+      "chapter": "Next steps",
+      "layout": "quality",
+      "title": "Next: where AI helps the operation.",
+      "lead": "Not built yet. The guardrail stays: rules decide, AI writes and suggests, a person approves anything sent outside.",
+      "points": [
+        "Ticket causes: identify and segment why customers open tickets, so each group reaches the right team.",
+        "Triage assist: suggest the group and next step for tickets the rules cannot place; the team confirms.",
+        "Peaks: humane, immediate answers to every customer while the team fixes the failure; each team update is relayed to all of them.",
+        "Reports and messages: post-incident report and management summary drafted automatically from the incident timeline.",
+        "Alert videos: short incident videos with a synthetic voice, like the HyperFrames videos we already made for this pitch."
+      ],
+      "speaker": "Reserve (questions: what next with AI?)",
+      "seconds": 0,
+      "notes": "Reserve screen: open only if asked how AI could help (discreet link \"AI · next\" top right on the demo, agents, AI and limits screens). Nothing here is built. Keep the line: explainable rules make the decisions; AI writes and suggests; a person approves anything that goes to customers or outside the company. Cost per message is on the previous screen (AI · costs).",
+      "source": "Proposal 2026-12-11. Builds on the agents (PR #57), the Central SignalX extra and the pitch videos (hub/apresentacao/videos).",
+      "visual": {}
     }
   ],
   "appendix": [
@@ -537,6 +591,8 @@ const BrandLogo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2Yz
   const slideVideos=slide=>deck.videos.filter(v=>v.enabled&&v.slide===slide.id);
   function videoButtons(slide){const list=slideVideos(slide);return list.length?`<div class="video-launch">${list.map(v=>`<button class="solid" data-video="${h(v.id)}">▶ ${h(v.label)}</button>`).join('')}</div>`:'';}
   function appendixButtons(slide){const list=deck.appendix.filter(a=>a.on===slide.id);return list.length?`<div class="appendix-links" aria-label="Team reference">${list.map(a=>`<button data-appendix="${h(a.id)}">${h(a.button||a.title)}</button>`).join('<span aria-hidden="true">·</span>')}</div>`:'';}
+  // Discreet jump links: optional visual.link1/link2 as "<slide-id>|<label>"; unknown ids are ignored.
+  function jumpLinks(slide){const list=['link1','link2'].map(k=>slide.visual[k]).filter(Boolean).map(v=>{const i=v.indexOf('|');const id=(i<0?v:v.slice(0,i)).trim();return {id,label:(i<0?id:v.slice(i+1)).trim()||id};}).filter(l=>l.id!==slide.id&&deck.slides.some(s=>s.id===l.id));return list.length?`<nav class="jump-links" aria-label="Reserve screens">${list.map(l=>`<a href="#${h(l.id)}">${h(l.label)}</a>`).join('')}</nav>`:'';}
   function openAppendix(id){const a=deck.appendix.find(x=>x.id===id);if(!a)return;$('appendix-body').innerHTML=`<div class="slide-eyebrow eyebrow">${h(a.chapter)}</div><h2>${h(a.title)}</h2><p class="lead">${h(a.lead)}</p><div class="stage-body">${body(a)}</div><details><summary>Assumptions and how we calculated</summary><p class="appendix-notes">${h(a.notes)}</p><p class="muted">${h(a.source)}</p></details>`;$('appendix-dialog').showModal();}
   function playVideo(id){const v=deck.videos.find(x=>x.id===id);if(!v)return;$('video-title').textContent=v.label;$('video-note').textContent=v.note;const el=$('video-el');el.src=v.src;$('video-dialog').showModal();el.play().catch(()=>{});}
   function fillVideoOptions(){$('video-options').innerHTML=deck.videos.length?deck.videos.map(v=>{const s=deck.slides.findIndex(x=>x.id===v.slide);return `<label class="check-label"><input type="checkbox" data-video-toggle="${h(v.id)}" ${v.enabled?'checked':''}> ${h(v.label)} <small>· ${s>=0?`screen ${s+1}`:'no screen'}</small></label>`;}).join(''):'<p class="muted">No videos configured.</p>';}
@@ -578,7 +634,7 @@ const BrandLogo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2Yz
     if (slide.layout === 'cover') content=`<div><img class="cover-logo" src="${BrandLogo}" alt="SignalX — Intelligent signal and fault detection"><span class="opening-label">Detect · Group · Notify</span><h1>${h(slide.title)}</h1><p class="lead">${h(slide.lead).replace(/\n/g,'<br>')}</p><p class="team">${h(deck.team)}</p><div class="cover-route"><button class="solid" data-next>Start presentation →</button><button data-map>Explore the map</button></div></div><div class="cover-qr">${demoQr()}</div>`;
     else content=slideHeader(slide,index)+`<div class="stage-body">${body(slide)}</div>`;
     const note=print ? `<aside class="print-note"><h3>${h(slide.speaker)} · ${Math.round(slide.seconds)} s</h3><p>${h(slide.notes)}</p><p>Sources: ${h(slide.source)} · Code ${h(deck.reference)}</p></aside>` : '';
-    return `<article class="slide ${slide.layout === 'cover' ? 'cover' : ''}" aria-label="Screen ${index+1}: ${h(slide.title)}">${content}${print?'':videoButtons(slide)}${print?'':appendixButtons(slide)}${note}</article>`;
+    return `<article class="slide ${slide.layout === 'cover' ? 'cover' : ''}" aria-label="Screen ${index+1}: ${h(slide.title)}">${content}${print?'':videoButtons(slide)}${print?'':appendixButtons(slide)}${print?'':jumpLinks(slide)}${note}</article>`;
   }
   const groups=[['Problem','Mass failures and ticket storms',['Problem']],['Solution','Detect, group, notify',['Solution']],['How it works','Detection, simulator, integrity, data',['How it works']],['Live demo','Panel and agents handling tickets',['Live demo']],['Closing','Reliability, CI and thanks',['Closing']],['Reserve','Results, AI use and limits',['Results','Transparency','Limits']]];
   function mapContent() {

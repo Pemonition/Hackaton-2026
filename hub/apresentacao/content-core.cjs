@@ -22,7 +22,8 @@ const DeckContent = (() => {
       }
       return {id, chapter:text(slide.chapter,70), layout:layouts.has(slide.layout) ? slide.layout : 'standard', title:text(slide.title,120), lead:text(slide.lead,260), points:Array.isArray(slide.points) ? slide.points.filter(p => typeof p === 'string').slice(0,6).map(p => text(p,190)) : [], speaker:text(slide.speaker,80), seconds:Math.max(0,Math.min(1800,Number(slide.seconds) || 0)), notes:text(slide.notes,6500), source:text(slide.source,1800), visual};
     });
-    return {title:text(raw.title,120) || 'SignalX', subtitle:text(raw.subtitle,260), team:text(raw.team,220), reference:text(raw.reference,80), date:text(raw.date,80), demoUrl:safeUrl(raw.demoUrl), slides};
+    const videos = Array.isArray(raw.videos) ? raw.videos.slice(0, 6).filter(v => v && typeof v === 'object').map(v => ({id:/^[a-z0-9-]{1,40}$/.test(v.id) ? v.id : '', label:text(v.label,120), note:text(v.note,260), src:/^videos\/[A-Za-z0-9._-]{1,80}\.(mp4|webm)$/.test(v.src) ? v.src : '', slide:text(v.slide,70), enabled:v.enabled === true})).filter(v => v.id && v.src) : [];
+    return {title:text(raw.title,120) || 'SignalX', subtitle:text(raw.subtitle,260), team:text(raw.team,220), reference:text(raw.reference,80), date:text(raw.date,80), demoUrl:safeUrl(raw.demoUrl), videos, slides};
   }
   return {escape,serialize,safeUrl,validate};
 })();

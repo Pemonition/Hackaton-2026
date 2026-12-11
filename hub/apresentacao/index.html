@@ -30,6 +30,8 @@
 .metric span{color:var(--muted);font-size:clamp(14px,1.1vw,18px)}
 @media print{.chain-node,.metric{break-inside:avoid}}
 
+.video-launch{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.video-launch button{padding:11px 16px;border-radius:4px;font-size:14px}.cover .video-launch{grid-column:1/-1}#video-dialog{width:min(1280px,96vw);max-width:96vw}#video-el{display:block;width:100%;max-height:74svh;background:#000;border-radius:6px}@media print{.video-launch{display:none!important}}
+
 .brand-mark{padding:0;background:transparent}.brand-mark svg{display:block;width:100%;height:100%}</style>
 </head>
 <body>
@@ -71,7 +73,8 @@
     <p id="edit-status" role="status" aria-live="polite"></p>
   </dialog>
   <dialog id="outline" aria-labelledby="outline-title"><div class="dialog-heading"><div><span class="eyebrow">TEAM VIEW</span><h2 id="outline-title">Presentation outline</h2></div><button data-close="outline" aria-label="Close outline">×</button></div><p id="total-time" class="muted"></p><ol id="outline-list"></ol><p class="muted">Speaker names follow the team script.</p></dialog>
-  <dialog id="options" aria-labelledby="options-title"><div class="dialog-heading"><h2 id="options-title">Present and share</h2><button data-close="options" aria-label="Close options">×</button></div><button id="fullscreen">Full screen</button><button id="print">Print / save PDF</button><label class="check-label"><input id="print-notes" type="checkbox" checked> Include notes when printing</label><hr><h3>Shortcuts</h3><p>← → or Page Up/Down: navigate<br>M: map · N: notes · E: edit<br>Home / End: first / last screen<br>Esc: close dialog</p><p class="muted">Works offline. Edit and use “Download HTML” to share a new version. The live demo is optional.</p></dialog>
+  <dialog id="options" aria-labelledby="options-title"><div class="dialog-heading"><h2 id="options-title">Present and share</h2><button data-close="options" aria-label="Close options">×</button></div><button id="fullscreen">Full screen</button><button id="print">Print / save PDF</button><label class="check-label"><input id="print-notes" type="checkbox" checked> Include notes when printing</label><hr><h3>Videos</h3><div id="video-options"></div><p class="muted">Tick the videos the team wants in the presentation. The choice stays on this device; to make it the team default, ask Hugo or edit <code>videos</code> in conteudo.json.</p><hr><h3>Shortcuts</h3><p>← → or Page Up/Down: navigate<br>M: map · N: notes · E: edit · V: play video<br>Home / End: first / last screen<br>Esc: close dialog</p><p class="muted">Works offline. Edit and use “Download HTML” to share a new version. The live demo is optional.</p></dialog>
+  <dialog id="video-dialog" aria-labelledby="video-title"><div class="dialog-heading"><h2 id="video-title"></h2><button data-close="video-dialog" aria-label="Close video">×</button></div><video id="video-el" controls playsinline preload="metadata"></video><p id="video-note" class="muted"></p></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript><p>Enable JavaScript to navigate and edit this presentation. No install or connection needed.</p></noscript>
   <script id="deck-data" type="application/json">{
@@ -81,6 +84,24 @@
   "reference": "main after PRs #56–#59",
   "date": "12/10/2026 (final rehearsal)",
   "demoUrl": "https://hackathon-2026-api.onrender.com/",
+  "videos": [
+    {
+      "id": "opening",
+      "label": "Opening explainer (35 s)",
+      "note": "Made with HyperFrames from HTML. No audio: Alex speaks over it.",
+      "src": "videos/signalx-opening.mp4",
+      "slide": "problema",
+      "enabled": true
+    },
+    {
+      "id": "demo",
+      "label": "Demo video · plan B (1:50)",
+      "note": "Recorded walkthrough of the live panel, no audio. Use it if Render or the network fails; narrate over it.",
+      "src": "videos/signalx-demo.mp4",
+      "slide": "demo",
+      "enabled": true
+    }
+  ],
   "slides": [
     {
       "id": "abertura",
@@ -390,7 +411,8 @@ const DeckContent = (() => {
       }
       return {id, chapter:text(slide.chapter,70), layout:layouts.has(slide.layout) ? slide.layout : 'standard', title:text(slide.title,120), lead:text(slide.lead,260), points:Array.isArray(slide.points) ? slide.points.filter(p => typeof p === 'string').slice(0,6).map(p => text(p,190)) : [], speaker:text(slide.speaker,80), seconds:Math.max(0,Math.min(1800,Number(slide.seconds) || 0)), notes:text(slide.notes,6500), source:text(slide.source,1800), visual};
     });
-    return {title:text(raw.title,120) || 'SignalX', subtitle:text(raw.subtitle,260), team:text(raw.team,220), reference:text(raw.reference,80), date:text(raw.date,80), demoUrl:safeUrl(raw.demoUrl), slides};
+    const videos = Array.isArray(raw.videos) ? raw.videos.slice(0, 6).filter(v => v && typeof v === 'object').map(v => ({id:/^[a-z0-9-]{1,40}$/.test(v.id) ? v.id : '', label:text(v.label,120), note:text(v.note,260), src:/^videos\/[A-Za-z0-9._-]{1,80}\.(mp4|webm)$/.test(v.src) ? v.src : '', slide:text(v.slide,70), enabled:v.enabled === true})).filter(v => v.id && v.src) : [];
+    return {title:text(raw.title,120) || 'SignalX', subtitle:text(raw.subtitle,260), team:text(raw.team,220), reference:text(raw.reference,80), date:text(raw.date,80), demoUrl:safeUrl(raw.demoUrl), videos, slides};
   }
   return {escape,serialize,safeUrl,validate};
 })();
@@ -412,6 +434,13 @@ const DemoQr = {
   const defaults = {};
   function hydrateDefaults() { for (const slide of deck.slides) slide.visual = {...(defaults[slide.layout] || {}),...slide.visual}; }
   hydrateDefaults();
+  const VIDEO_KEY='signalx-videos';
+  function applyLocalVideoChoice(){try{const saved=JSON.parse(localStorage.getItem(VIDEO_KEY)||'{}');for(const v of deck.videos)if(typeof saved[v.id]==='boolean')v.enabled=saved[v.id];}catch{}}
+  applyLocalVideoChoice();
+  const slideVideos=slide=>deck.videos.filter(v=>v.enabled&&v.slide===slide.id);
+  function videoButtons(slide){const list=slideVideos(slide);return list.length?`<div class="video-launch">${list.map(v=>`<button class="solid" data-video="${h(v.id)}">▶ ${h(v.label)}</button>`).join('')}</div>`:'';}
+  function playVideo(id){const v=deck.videos.find(x=>x.id===id);if(!v)return;$('video-title').textContent=v.label;$('video-note').textContent=v.note;const el=$('video-el');el.src=v.src;$('video-dialog').showModal();el.play().catch(()=>{});}
+  function fillVideoOptions(){$('video-options').innerHTML=deck.videos.length?deck.videos.map(v=>{const s=deck.slides.findIndex(x=>x.id===v.slide);return `<label class="check-label"><input type="checkbox" data-video-toggle="${h(v.id)}" ${v.enabled?'checked':''}> ${h(v.label)} <small>· ${s>=0?`screen ${s+1}`:'no screen'}</small></label>`;}).join(''):'<p class="muted">No videos configured.</p>';}
   function notify(message) { $('toast').textContent = message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),4200); }
   function remember(snapshot = JSON.stringify(deck)) { undoStack.push(snapshot); if (undoStack.length > 30) undoStack.shift(); }
   function markDirty() { dirty = true; $('download-button').textContent='Download HTML •'; }
@@ -450,7 +479,7 @@ const DemoQr = {
     if (slide.layout === 'cover') content=`<div><span class="opening-label">Detect · Group · Notify</span><h1>${h(slide.title)}</h1><p class="lead">${h(slide.lead).replace(/\n/g,'<br>')}</p><p class="team">${h(deck.team)}</p><div class="cover-route"><button class="solid" data-next>Start presentation →</button><button data-map>Explore the map</button></div></div><div class="cover-qr">${demoQr()}</div>`;
     else content=slideHeader(slide,index)+`<div class="stage-body">${body(slide)}</div>`;
     const note=print ? `<aside class="print-note"><h3>${h(slide.speaker)} · ${Math.round(slide.seconds)} s</h3><p>${h(slide.notes)}</p><p>Sources: ${h(slide.source)} · Code ${h(deck.reference)}</p></aside>` : '';
-    return `<article class="slide ${slide.layout === 'cover' ? 'cover' : ''}" aria-label="Screen ${index+1}: ${h(slide.title)}">${content}${note}</article>`;
+    return `<article class="slide ${slide.layout === 'cover' ? 'cover' : ''}" aria-label="Screen ${index+1}: ${h(slide.title)}">${content}${print?'':videoButtons(slide)}${note}</article>`;
   }
   const groups=[['Problem','Mass failures and ticket storms',['Problem']],['Solution','Detect, group, notify',['Solution']],['How it works','Detection, simulator, integrity, data',['How it works']],['Live demo','Panel and agents handling tickets',['Live demo']],['Closing','Reliability, CI and thanks',['Closing']],['Reserve','Results, AI use and limits',['Results','Transparency','Limits']]];
   function mapContent() {
@@ -521,10 +550,12 @@ const DemoQr = {
   $('undo').onclick=()=>{if(!undoStack.length)return;deck=DeckContent.validate(JSON.parse(undoStack.pop()));hydrateDefaults();current=Math.min(current,deck.slides.length-1);markDirty();render();fillEditor();$('edit-status').textContent='Last change undone.';};
   $('export-json').onclick=()=>{if($('editor').open&&!applyEdits())return;download('SignalX-conteudo.json',JSON.stringify(deck,null,2),'application/json');};
   $('import-json').onchange=async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>300000)throw new Error('The JSON must be at most 300 KB.');const imported=DeckContent.validate(JSON.parse(await file.text()));remember();deck=imported;hydrateDefaults();current=0;mode='slides';markDirty();render();fillEditor();$('edit-status').textContent='Content imported. Check it and download the updated HTML.';}catch(error){notify(error.message);}finally{event.target.value='';}};
-  $('outline-button').onclick=openOutline;$('more-button').onclick=()=>$('options').showModal();
-  document.addEventListener('click',event=>{const close=event.target.closest('[data-close]');if(close)$(close.dataset.close).close();const map=event.target.closest('[data-map]');if(map)openMap();const next=event.target.closest('[data-next]');if(next)go(current+1);const target=event.target.closest('[data-go]');if(target){const dialog=target.closest('dialog');if(dialog)dialog.close();go(Number(target.dataset.go));}});
+  $('outline-button').onclick=openOutline;$('more-button').onclick=()=>{fillVideoOptions();$('options').showModal();};
+  $('video-options').onchange=event=>{const id=event.target.dataset.videoToggle;const v=deck.videos.find(x=>x.id===id);if(!v)return;remember();v.enabled=event.target.checked;try{const saved=JSON.parse(localStorage.getItem(VIDEO_KEY)||'{}');saved[id]=v.enabled;localStorage.setItem(VIDEO_KEY,JSON.stringify(saved));}catch{}markDirty();render(false);notify(v.enabled?`Video shown: ${v.label}`:`Video hidden: ${v.label}`);};
+  $('video-dialog').addEventListener('close',()=>{const el=$('video-el');el.pause();el.removeAttribute('src');el.load();});
+  document.addEventListener('click',event=>{const close=event.target.closest('[data-close]');if(close)$(close.dataset.close).close();const map=event.target.closest('[data-map]');if(map)openMap();const vid=event.target.closest('[data-video]');if(vid)playVideo(vid.dataset.video);const next=event.target.closest('[data-next]');if(next)go(current+1);const target=event.target.closest('[data-go]');if(target){const dialog=target.closest('dialog');if(dialog)dialog.close();go(Number(target.dataset.go));}});
   document.addEventListener('keydown',event=>{const target=event.target.closest?.('[data-go]');if(target&&['Enter',' '].includes(event.key)){event.preventDefault();target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||document.querySelector('dialog[open]'))return;
-    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>$('edit-button').click()};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
+    const actions={ArrowRight:()=>go(mode==='map'?0:current+1),PageDown:()=>go(mode==='map'?0:current+1),ArrowLeft:()=>go(current-1),PageUp:()=>go(current-1),Home:()=>go(0),End:()=>go(deck.slides.length-1),m:()=>mode==='map'?go(current):openMap(),n:toggleNotes,e:()=>$('edit-button').click(),v:()=>{const v=slideVideos(deck.slides[current])[0];if(v&&mode!=='map')playVideo(v.id);}};const action=actions[event.key]||actions[event.key.toLowerCase()];if(action){event.preventDefault();action();}});
   $('fullscreen').onclick=async()=>{try{$('options').close();if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{notify('Full screen unavailable. Use F11 in the browser.');}};
   $('print').onclick=()=>{$('options').close();window.print();};
   window.addEventListener('beforeprint',()=>{document.documentElement.classList.toggle('no-print-notes',!$('print-notes').checked);$('slide-root').hidden=false;$('slide-root').innerHTML=deck.slides.map((s,i)=>renderSlide(s,i,true)).join('');});

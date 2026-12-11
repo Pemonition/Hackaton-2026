@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#0b1622}
+  #root{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(1200px 700px at 70% 20%,#123552 0%,#0b1622 60%);font-family:Inter,sans-serif;color:#e8eef4}
+  .clip{position:absolute;inset:0}
+  .kicker{position:absolute;left:150px;top:120px;font-size:26px;letter-spacing:6px;font-weight:700;color:#f08a3c}
+  .line{position:absolute;left:150px;top:170px;font-size:72px;font-weight:700;letter-spacing:-1.5px;line-height:1.08;max-width:1500px}
+  .sub{position:absolute;left:150px;top:880px;font-size:34px;color:#9fb3c4;max-width:1500px}
+  svg{position:absolute;left:0;top:0}
+  .card{position:absolute;background:#ffffff;color:#14212e;border-radius:18px;box-shadow:0 30px 80px #0008}
+  .pill{display:inline-block;padding:6px 16px;border-radius:999px;font-size:28px;font-weight:700}
+  .big{font-size:150px;font-weight:900;letter-spacing:-5px;line-height:1}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-duration="36">
+
+  <!-- Scene 1 · 0–7 s: the network, then the cut -->
+  <div id="s1" class="clip" data-start="0" data-duration="7" data-track-index="1">
+    <div id="s1-k" class="kicker">21:29 · FIBER NETWORK</div>
+    <div id="s1-t" class="line">A fiber is cut.</div>
+    <svg id="net" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+    <div id="s1-s" class="sub">128 customers go offline at the same moment.</div>
+  </div>
+
+  <!-- Scene 2 · 7–14 s: the ticket storm -->
+  <div id="s2" class="clip" data-start="7" data-duration="7" data-track-index="1">
+    <div id="s2-t" class="line">Every customer calls.<br>Every call becomes a ticket.</div>
+    <div id="tickets" style="position:absolute;left:150px;top:420px;width:1620px;height:420px"></div>
+    <div id="s2-c" style="position:absolute;right:150px;top:150px;text-align:right"><div class="big" id="count">0</div><div style="font-size:30px;color:#9fb3c4">tickets, one by one</div></div>
+  </div>
+
+  <!-- Scene 3 · 14–21 s: one incident, customers told first -->
+  <div id="s3" class="clip" data-start="14" data-duration="7" data-track-index="1">
+    <div id="s3-t" class="line">SignalX sees one failure,<br>not 128 problems.</div>
+    <div id="inc" class="card" style="left:150px;top:440px;width:700px;padding:40px 46px">
+      <div style="display:flex;gap:16px;align-items:center"><span style="font-size:44px;font-weight:900">INC-0550</span><span class="pill" style="background:#fde4e4;color:#b42318">Critical</span></div>
+      <div style="font-size:30px;margin-top:22px;color:#b4541b;font-weight:700">Probable cause: fiber cut</div>
+      <div style="font-size:28px;margin-top:10px;color:#4b5b6a">PON 01/01 · 128 customers</div>
+      <div style="font-size:28px;margin-top:10px;color:#087e8b;font-weight:700">Detected 6 s after the first signal</div>
+    </div>
+    <div id="sms" class="card" style="left:1010px;top:470px;width:740px;padding:34px 40px;background:#e9f7f3">
+      <div style="font-size:28px;font-weight:700;letter-spacing:2px;color:#087e8b">SMS · BEFORE THEY CALL</div>
+      <div style="font-size:30px;margin-top:14px;line-height:1.35">We know about the failure in your area. No need to call.</div>
+    </div>
+    <div id="sent" style="position:absolute;left:1010px;top:760px;font-size:32px;font-weight:700;color:#3fd28b">✓ Sent to 128 customers</div>
+  </div>
+
+  <!-- Scene 4 · 21–29 s: tickets grouped by root cause -->
+  <div id="s4" class="clip" data-start="21" data-duration="8" data-track-index="1">
+    <div id="s4-t" class="line">The tickets that still arrive<br>are grouped by root cause.</div>
+    <svg id="groups" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+    <div id="s4-s" class="sub">5,000 calls became 151 work fronts.</div>
+  </div>
+
+  <!-- Scene 5 · 29–36 s: one action closes the group, then the idea -->
+  <div id="s5" class="clip" data-start="29" data-duration="7" data-track-index="1">
+    <svg id="close" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+    <div id="btn" style="position:absolute;left:150px;top:200px;background:#087e8b;color:#fff;font-size:34px;font-weight:700;padding:22px 34px;border-radius:12px">✓ Resolve root cause</div>
+    <div id="s5-s" class="sub" style="top:330px">Fix it once. Every ticket in the group closes together.</div>
+    <div id="end" style="position:absolute;left:150px;top:640px">
+      <div style="font-size:26px;letter-spacing:6px;font-weight:700;color:#f08a3c">SIGNALX · EQ7</div>
+      <div style="font-size:84px;font-weight:700;letter-spacing:-2px;margin-top:14px">One failure, one incident.</div>
+      <div style="font-size:36px;color:#9fb3c4;margin-top:14px">Customers told before they call.</div>
+    </div>
+  </div>
+
+<script src="assets/gsap.min.js"></script>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (parent, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // Scene 1 network: OLT -> 8 PON/CTO branches -> 16 customers each (128 drawn)
+  const net = document.getElementById('net');
+  const olt = {x: 330, y: 620};
+  mk(net, 'rect', {x: olt.x - 60, y: olt.y - 40, width: 120, height: 80, rx: 12, fill: '#1d3b57', stroke: '#4fb3b6', 'stroke-width': 3});
+  const oltT = mk(net, 'text', {x: olt.x, y: olt.y + 10, fill: '#e8eef4', 'font-size': 28, 'font-weight': 700, 'text-anchor': 'middle'}); oltT.textContent = 'OLT';
+  const branches = [], customers = [];
+  for (let b = 0; b < 8; b++) {
+    const cy = 380 + b * 62, cx = 900;
+    const line = mk(net, 'path', {d: `M${olt.x + 60} ${olt.y} C 600 ${olt.y}, 650 ${cy}, ${cx} ${cy}`, stroke: '#4fb3b6', 'stroke-width': 3, fill: 'none', opacity: 0.9});
+    branches.push(line);
+    for (let c = 0; c < 16; c++) {
+      const dot = mk(net, 'circle', {cx: 1000 + c * 46, cy, r: 11, fill: '#3fd28b'});
+      customers.push({dot, b});
+    }
+  }
+  const cut = mk(net, 'g', {opacity: 0});
+  mk(cut, 'circle', {cx: 560, cy: 620, r: 34, fill: '#e5484d'});
+  const x = mk(cut, 'text', {x: 560, y: 633, fill: '#fff', 'font-size': 40, 'font-weight': 900, 'text-anchor': 'middle'}); x.textContent = '✕';
+
+  // Scene 2 tickets: 120 small cards
+  const box = document.getElementById('tickets'), tickets = [];
+  for (let i = 0; i < 120; i++) {
+    const t = document.createElement('div');
+    t.style.cssText = `position:absolute;left:${(i % 20) * 81}px;top:${Math.floor(i / 20) * 70}px;width:70px;height:56px;border-radius:8px;background:#fff;opacity:0;box-shadow:0 6px 16px #0006`;
+    t.innerHTML = '<div style="margin:10px;height:8px;border-radius:4px;background:#e5484d"></div><div style="margin:0 10px;height:6px;border-radius:3px;background:#c9d3dc"></div>';
+    box.appendChild(t); tickets.push(t);
+  }
+
+  // Scene 4 groups: 150 dots scattered -> 3 root-cause clusters
+  const gs = document.getElementById('groups'), gdots = [];
+  const centers = [{x: 470, y: 590, n: 90, label: 'Fiber cut · PON 01/01', col: '#e5484d'}, {x: 1000, y: 590, n: 40, label: 'Power outage · Area 3', col: '#f0a43c'}, {x: 1470, y: 590, n: 20, label: 'Equipment · OLT-02', col: '#8aa4ff'}];
+  centers.forEach((g, gi) => {
+    const lab = mk(gs, 'text', {x: g.x, y: g.y + 185, fill: '#e8eef4', 'font-size': 30, 'font-weight': 700, 'text-anchor': 'middle', opacity: 0});
+    lab.textContent = g.label; g.lab = lab;
+    for (let i = 0; i < g.n; i++) {
+      const a = i * 2.39996, r = 13 * Math.sqrt(i + 1);
+      const d = mk(gs, 'circle', {cx: 0, cy: 0, r: 10, fill: g.col});
+      gdots.push({d, sx: 160 + rnd() * 1600, sy: 420 + rnd() * 420, tx: g.x + r * Math.cos(a), ty: g.y + r * Math.sin(a)});
+    }
+  });
+
+  // Scene 5: one cluster turns green
+  const cs = document.getElementById('close'), cdots = [];
+  for (let i = 0; i < 90; i++) {
+    const a = i * 2.39996, r = 13 * Math.sqrt(i + 1);
+    cdots.push(mk(cs, 'circle', {cx: 1450 + r * Math.cos(a), cy: 330 + r * Math.sin(a), r: 10, fill: '#e5484d'}));
+  }
+
+  const tl = gsap.timeline({paused: true});
+  const ease = 'power3.out';
+  // S1
+  tl.fromTo('#s1-k', {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: 0.6, ease}, 0.2)
+    .fromTo(branches, {opacity: 0}, {opacity: 0.9, duration: 0.8, stagger: 0.06}, 0.4)
+    .fromTo(customers.map(c => c.dot), {opacity: 0, scale: 0, transformOrigin: '50% 50%'}, {opacity: 1, scale: 1, duration: 0.5, stagger: 0.006, ease}, 0.8)
+    .fromTo('#s1-t', {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.6, ease}, 2.4)
+    .to(cut, {opacity: 1, duration: 0.25}, 2.6)
+    .to(branches, {stroke: '#e5484d', opacity: 0.5, duration: 0.4}, 2.7)
+    .to(customers.map(c => c.dot), {fill: '#e5484d', duration: 0.3, stagger: 0.008}, 2.9)
+    .fromTo('#s1-s', {opacity: 0}, {opacity: 1, duration: 0.6}, 4.0)
+    .to(['#s1-k', '#s1-t', '#s1-s', '#net'], {opacity: 0, duration: 0.4}, 6.5);
+  // S2
+  const counter = {v: 0};
+  tl.fromTo('#s2-t', {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.6, ease}, 7.2)
+    .fromTo(tickets, {opacity: 0, y: -30}, {opacity: 1, y: 0, duration: 0.25, stagger: 0.03}, 7.8)
+    .fromTo(counter, {v: 0}, {v: 128, duration: 4.2, ease: 'power1.in', onUpdate: () => { document.getElementById('count').textContent = Math.round(counter.v); }}, 7.8)
+    .fromTo('#s2-c', {opacity: 0}, {opacity: 1, duration: 0.4}, 7.8)
+    .to(['#s2-t', '#tickets', '#s2-c'], {opacity: 0, duration: 0.4}, 13.5);
+  // S3
+  tl.fromTo('#s3-t', {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.6, ease}, 14.2)
+    .fromTo('#inc', {opacity: 0, y: 60, scale: 0.95}, {opacity: 1, y: 0, scale: 1, duration: 0.7, ease}, 15.2)
+    .fromTo('#sms', {opacity: 0, x: 60}, {opacity: 1, x: 0, duration: 0.7, ease}, 16.2)
+    .fromTo('#sent', {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: 0.5, ease}, 18.4)
+    .to(['#s3-t', '#inc', '#sms', '#sent'], {opacity: 0, duration: 0.4}, 20.5);
+  // S4
+  tl.fromTo('#s4-t', {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.6, ease}, 21.2);
+  gdots.forEach((g, i) => {
+    tl.fromTo(g.d, {attr: {cx: g.sx, cy: g.sy}, opacity: 0}, {opacity: 1, duration: 0.3}, 21.6 + (i % 30) * 0.02)
+      .to(g.d, {attr: {cx: g.tx, cy: g.ty}, duration: 1.6, ease: 'power2.inOut'}, 23.0 + (i % 25) * 0.015);
+  });
+  tl.to(centers.map(c => c.lab), {opacity: 1, duration: 0.5, stagger: 0.2}, 24.8)
+    .fromTo('#s4-s', {opacity: 0}, {opacity: 1, duration: 0.6}, 25.6)
+    .to(['#s4-t', '#groups', '#s4-s'], {opacity: 0, duration: 0.4}, 28.5);
+  // S5
+  tl.fromTo(cdots, {opacity: 0}, {opacity: 1, duration: 0.4}, 29.1)
+    .fromTo('#btn', {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: 0.5, ease}, 29.3)
+    .to('#btn', {scale: 0.94, duration: 0.12, yoyo: true, repeat: 1}, 30.4)
+    .to(cdots, {fill: '#3fd28b', duration: 0.3, stagger: 0.008}, 30.7)
+    .fromTo('#s5-s', {opacity: 0}, {opacity: 1, duration: 0.5}, 31.0)
+    .fromTo('#end', {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.8, ease}, 32.4);
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines['root'] = tl;
+})();
+</script>
+</div>
+</body>
+</html>

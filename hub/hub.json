@@ -421,12 +421,20 @@
       "summary": "Pergunta do banco: seguimos com PostgreSQL ou SQL Server é obrigatório?",
       "who": "Vitor, Bernardo",
       "action": "Responder no issue #2 no início da aula."
+    },
+    {
+      "date": "2026-12-11",
+      "source": "GitHub",
+      "summary": "Demo Day feito. Versão apresentada marcada com a tag demo-day-2026-12-11. Novo extra pós-demo: Central SignalX (conversas simuladas estilo WhatsApp entre clientes e a central).",
+      "who": "Todos",
+      "action": "Testar a tela Central (extra) no painel; a IA só liga com a chave no Render."
     }
   ],
   "ai": {
     "product": [
       "Nenhuma IA roda dentro do SignalX. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis (FaultDetector), ajustadas para a rede sintética.",
-      "Previsão de restabelecimento já existe e não usa IA (mediana dos incidentes resolvidos da mesma causa). Resumo por IA e mapa são extras opcionais ainda não feitos."
+      "Previsão de restabelecimento já existe e não usa IA (mediana dos incidentes resolvidos da mesma causa). Resumo por IA e mapa são extras opcionais ainda não feitos.",
+      "Extra pós-demo (Central SignalX): com a IA ligada, o Claude só redige as mensagens simuladas de clientes e da central; os fatos vêm das regras do sistema. Desligado por padrão."
     ],
     "development": [
       "Agentes de IA (Claude Code; Codex no início) operados pelo Hugo escreveram rascunhos da maior parte do código e da documentação; o Hugo revisou cada mudança.",

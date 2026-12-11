@@ -3,6 +3,15 @@
 Official versions of SignalX. Numbering and rollback steps: [docs/versioning.md](docs/versioning.md).
 Newest first. "Roll back to" is the version (tag) that restores the state before that release.
 
+## v1.3 — 2026-12-11 · Central in the sidebar, AA gray
+
+- Tag: `v1.3` · merge commit of #75 · Roll back to: `v1.2` (revert that merge commit with `git revert -m 1`)
+- Database migration: none (frontend only)
+
+Included:
+- #75 "Central (extra)" added to the desktop sidebar (it was only in the phone bottom bar).
+- Light theme secondary gray `#687580` → `#63707b`: 4.65:1 on the page background (was 4.3:1), meets WCAG AA.
+
 ## v1.2 — 2026-12-11 · Dark mode and readable labels
 
 - Tag: `v1.2` · merge commit of #72 · Roll back to: `v1.1` (revert that merge commit with `git revert -m 1`)

@@ -76,7 +76,7 @@ const lightPalette = SignalXPalette(
   subtleSurface: Color(0xfff7f9fa),
   inputFill: Color(0xffffffff),
   ink: Color(0xff25313b),
-  mutedInk: Color(0xff687580),
+  mutedInk: Color(0xff63707b),
   panelBorder: Color(0xffdce2e7),
   skeletonHighlight: Color(0xffeef1f4),
   statusCritical: Color(0xffb43842),

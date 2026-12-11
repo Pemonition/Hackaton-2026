@@ -301,7 +301,7 @@ class _MapViewState extends State<MapView>
                     _lastUpdated == null
                         ? 'Carregando telemetria...'
                         : 'Atualização automática a cada 3 s · último sync ${_formatClock(_lastUpdated!)}',
-                    style: const TextStyle(color: mutedInk, fontSize: 11),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                 ],
               ),
@@ -339,7 +339,7 @@ class _MapViewState extends State<MapView>
               ),
               FilledButton.icon(
                 onPressed: () => _setTvMode(true),
-                style: FilledButton.styleFrom(backgroundColor: accent),
+                style: FilledButton.styleFrom(backgroundColor: accentFill),
                 icon: const Icon(Icons.tv, size: 16),
                 label: const Text('Modo TV'),
               ),
@@ -375,6 +375,8 @@ class _MapViewState extends State<MapView>
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.pemonition.signalx',
+              // Night version of the OpenStreetMap tiles, so the map does not glare in dark mode.
+              tileBuilder: palette.isDark ? darkModeTileBuilder : null,
             ),
             if (_showAreas)
               AnimatedBuilder(
@@ -432,7 +434,7 @@ class _MapViewState extends State<MapView>
             child: FilledButton.icon(
               onPressed: () => _setTvMode(false),
               style: FilledButton.styleFrom(
-                backgroundColor: ink,
+                backgroundColor: lightPalette.ink,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.fullscreen_exit, size: 16),
@@ -573,7 +575,7 @@ class _MapViewState extends State<MapView>
           message: '${pon['name']} (${pon['customers']} clientes)',
           child: Container(
             decoration: BoxDecoration(
-              color: affected ? statusCritical : accent,
+              color: affected ? criticalFill : accentFill,
               shape: BoxShape.circle,
               border: Border.all(
                 color: selected ? ink : Colors.white,
@@ -614,7 +616,7 @@ class _MapViewState extends State<MapView>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
               decoration: BoxDecoration(
-                color: affected ? statusCritical : ink,
+                color: affected ? criticalFill : lightPalette.ink,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: selected ? Colors.amber : Colors.white,
@@ -637,7 +639,7 @@ class _MapViewState extends State<MapView>
                     id,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -669,8 +671,8 @@ class _MapViewState extends State<MapView>
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: affected
-                  ? statusCritical
-                  : Colors.white.withValues(alpha: 0.92),
+                  ? criticalFill
+                  : panelCard.withValues(alpha: 0.92),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: affected ? Colors.white : panelBorder,
@@ -689,7 +691,7 @@ class _MapViewState extends State<MapView>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: affected ? Colors.white : ink,
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -705,7 +707,7 @@ class _MapViewState extends State<MapView>
       builder: (context, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: statusCritical.withValues(alpha: 0.96),
+          color: criticalFill.withValues(alpha: 0.96),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.35 + _pulseController.value * 0.4),
@@ -781,7 +783,7 @@ class _MapViewState extends State<MapView>
                             '${incident['code']} · ${incident['causeLabel']} · ${incident['areaNames']} (${incident['affectedCount']} clientes)',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -811,7 +813,7 @@ class _MapViewState extends State<MapView>
             ),
           ],
         ),
-        child: const Wrap(
+        child: Wrap(
           spacing: 12,
           runSpacing: 4,
           children: [
@@ -849,7 +851,7 @@ class _MapViewState extends State<MapView>
                 IconButton(
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
-                  icon: const Icon(Icons.close, size: 18, color: mutedInk),
+                  icon: Icon(Icons.close, size: 18, color: mutedInk),
                   onPressed: () => setState(() => _selectedNodeId = null),
                 ),
               ],
@@ -857,7 +859,7 @@ class _MapViewState extends State<MapView>
             const SizedBox(height: 8),
             Text(
               '${node['name']} (${node['id']})',
-              style: const TextStyle(
+              style: TextStyle(
                 color: ink,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -866,17 +868,17 @@ class _MapViewState extends State<MapView>
             const SizedBox(height: 4),
             Text(
               'Clientes vinculados: ${node['customers']}',
-              style: const TextStyle(color: mutedInk, fontSize: 12),
+              style: TextStyle(color: mutedInk, fontSize: 12),
             ),
             Text(
               'Coordenadas: $lat, $lng',
-              style: const TextStyle(color: mutedInk, fontSize: 11),
+              style: TextStyle(color: mutedInk, fontSize: 12),
             ),
             if (incident != null) ...[
               const Divider(height: 16),
               Text(
                 '${incident['code']} · ${incident['causeLabel']}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: statusCritical,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -885,11 +887,11 @@ class _MapViewState extends State<MapView>
               const SizedBox(height: 2),
               Text(
                 'Região: ${incident['areaNames']}',
-                style: const TextStyle(color: ink, fontSize: 11),
+                style: TextStyle(color: ink, fontSize: 12),
               ),
               Text(
                 'Afetados: ${incident['affectedCount']} · Normalizados: ${incident['restoredCount'] ?? 0} · Abertura: ${formatTime(incident['openedAt'] as String?)}',
-                style: const TextStyle(color: mutedInk, fontSize: 11),
+                style: TextStyle(color: mutedInk, fontSize: 12),
               ),
             ],
           ],
@@ -927,7 +929,7 @@ class _LayerToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilterChip(
-        label: Text(label, style: const TextStyle(fontSize: 11)),
+        label: Text(label, style: const TextStyle(fontSize: 12)),
         selected: selected,
         onSelected: (_) => onTap(),
         visualDensity: VisualDensity.compact,
@@ -952,9 +954,9 @@ class _LegendItem extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: ink,
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),

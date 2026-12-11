@@ -12,8 +12,61 @@ const _authRequestTimeout = Duration(seconds: 90);
 
 void main() => runApp(const SignalXApp());
 
-class SignalXApp extends StatelessWidget {
+
+class SignalXApp extends StatefulWidget {
   const SignalXApp({super.key});
+
+  @override
+  State<SignalXApp> createState() => _SignalXAppState();
+}
+
+class _SignalXAppState extends State<SignalXApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    themeController.addListener(_apply);
+    palette = _resolve();
+    unawaited(themeController.load());
+  }
+
+  @override
+  void dispose() {
+    themeController.removeListener(_apply);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _apply();
+
+  /// Picks the palette and rebuilds every widget in place, so the open tab, the
+  /// selected incident and the polled data survive a theme switch.
+  void _apply() {
+    final next = _resolve();
+    if (identical(next, palette)) return;
+    palette = next;
+    if (!mounted) return;
+    setState(() {});
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
+  }
+
+  SignalXPalette _resolve() {
+    final systemDark =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark;
+    final dark = switch (themeController.value) {
+      ThemeChoice.dark => true,
+      ThemeChoice.light => false,
+      ThemeChoice.system => systemDark,
+    };
+    return dark ? darkPalette : lightPalette;
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -21,14 +74,16 @@ class SignalXApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
-            seedColor: accent,
-            brightness: Brightness.light,
+            seedColor: accentFill,
+            brightness: palette.brightness,
+            primary: accent,
             surface: panelCard,
+            onSurface: ink,
           ),
           scaffoldBackgroundColor: pageBackground,
           useMaterial3: true,
           fontFamily: 'Inter',
-          textTheme: const TextTheme(
+          textTheme: TextTheme(
             headlineSmall: TextStyle(
               color: ink,
               fontSize: 24,
@@ -47,9 +102,9 @@ class SignalXApp extends StatelessWidget {
             ),
             bodyLarge: TextStyle(color: ink, fontSize: 14),
             bodyMedium: TextStyle(color: ink, fontSize: 13),
-            bodySmall: TextStyle(color: mutedInk, fontSize: 11),
+            bodySmall: TextStyle(color: mutedInk, fontSize: 12),
           ),
-          appBarTheme: const AppBarTheme(
+          appBarTheme: AppBarTheme(
             backgroundColor: panelCard,
             foregroundColor: ink,
             elevation: 0,
@@ -62,15 +117,15 @@ class SignalXApp extends StatelessWidget {
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(6),
-              side: const BorderSide(color: panelBorder),
+              side: BorderSide(color: panelBorder),
             ),
           ),
-          dividerTheme: const DividerThemeData(
+          dividerTheme: DividerThemeData(
             color: panelBorder,
             thickness: 1,
             space: 1,
           ),
-          navigationRailTheme: const NavigationRailThemeData(
+          navigationRailTheme: NavigationRailThemeData(
             backgroundColor: panelCard,
             selectedIconTheme: IconThemeData(color: accent),
             selectedLabelTextStyle: TextStyle(
@@ -79,17 +134,17 @@ class SignalXApp extends StatelessWidget {
             ),
             unselectedIconTheme: IconThemeData(color: mutedInk),
             unselectedLabelTextStyle: TextStyle(color: mutedInk),
-            indicatorColor: Color(0xffe8f1f1),
+            indicatorColor: accentSoft,
           ),
-          navigationBarTheme: const NavigationBarThemeData(
+          navigationBarTheme: NavigationBarThemeData(
             backgroundColor: panelCard,
-            indicatorColor: Color(0xffe8f1f1),
-            labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11)),
+            indicatorColor: accentSoft,
+            labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
           ),
           filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: Colors.white,
+              backgroundColor: accentFill,
+              foregroundColor: onAccentFill,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -100,31 +155,31 @@ class SignalXApp extends StatelessWidget {
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
               foregroundColor: ink,
-              side: const BorderSide(color: panelBorder),
+              side: BorderSide(color: panelBorder),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5)),
             ),
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: Colors.white,
+            fillColor: inputFill,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 12,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: panelBorder),
+              borderSide: BorderSide(color: panelBorder),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: panelBorder),
+              borderSide: BorderSide(color: panelBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: accent, width: 1.4),
+              borderSide: BorderSide(color: accent, width: 1.4),
             ),
-            labelStyle: const TextStyle(color: mutedInk, fontSize: 12),
+            labelStyle: TextStyle(color: mutedInk, fontSize: 12),
           ),
         ),
         home: const AuthGate(),
@@ -337,9 +392,9 @@ class _SignInPageState extends State<SignInPage> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Icon(Icons.graphic_eq, color: accent, size: 42),
+                        Icon(Icons.graphic_eq, color: accent, size: 42),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Red Signal Alert',
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -348,7 +403,7 @@ class _SignInPageState extends State<SignInPage> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const Text(
+                        Text(
                           'Operação de fibra óptica',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: mutedInk),
@@ -391,7 +446,7 @@ class _SignInPageState extends State<SignInPage> {
                           const SizedBox(height: 14),
                           Text(
                             _error!,
-                            style: const TextStyle(color: Colors.redAccent),
+                            style: TextStyle(color: statusCritical),
                           ),
                         ],
                         const SizedBox(height: 20),
@@ -410,7 +465,7 @@ class _SignInPageState extends State<SignInPage> {
                         ),
                         if (_busy) ...[
                           const SizedBox(height: 10),
-                          const ClipRRect(
+                          ClipRRect(
                             borderRadius: BorderRadius.all(Radius.circular(2)),
                             child: LinearProgressIndicator(
                               minHeight: 3,
@@ -419,7 +474,7 @@ class _SignInPageState extends State<SignInPage> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             'Conectando à API. Na primeira chamada, o serviço pode levar cerca de 1 minuto para iniciar.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: mutedInk, fontSize: 12),
@@ -457,7 +512,7 @@ class _RestoringSession extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 300),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,

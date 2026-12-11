@@ -86,17 +86,17 @@ class _TriageViewState extends State<TriageView> with Polling {
       padding: const EdgeInsets.all(22),
       children: [
         if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
-        const Text(
+        Text(
           'AGENTE DE TRIAGEM',
           style: TextStyle(
             color: accent,
-            fontSize: 9,
-            letterSpacing: 1.1,
+            fontSize: 12,
+            letterSpacing: 0.6,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Chamados agrupados por causa raiz',
           style: TextStyle(
             color: ink,
@@ -106,11 +106,11 @@ class _TriageViewState extends State<TriageView> with Polling {
           ),
         ),
         const SizedBox(height: 3),
-        const Text(
+        Text(
           'Cada chamado é classificado pela falha detectada na rede (regras determinísticas, sem IA generativa). '
           'A equipe resolve um grupo, não um chamado por vez: ao resolver a causa raiz, todos os chamados do grupo são encerrados juntos. '
           'O agente de acompanhamento responde cada chamado na hora e, ao fechar o grupo, confere se cada cliente voltou: quem segue offline vira pendência, não é encerrado.',
-          style: TextStyle(color: mutedInk, fontSize: 11),
+          style: TextStyle(color: mutedInk, fontSize: 12),
         ),
         const SizedBox(height: 14),
         _Headline(received: received, workItems: workItems),
@@ -240,16 +240,16 @@ class _Headline extends StatelessWidget {
   Widget build(BuildContext context) {
     final saved = received - workItems;
     return PanelCard(
-      color: const Color(0xffe8f1f1),
+      color: accentSoft,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          const Icon(Icons.call_merge, color: accent, size: 22),
+          Icon(Icons.call_merge, color: accent, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Text.rich(
               TextSpan(
-                style: const TextStyle(color: ink, fontSize: 13),
+                style: TextStyle(color: ink, fontSize: 13),
                 children: [
                   TextSpan(
                     text: '${formatCount(received)} chamados',
@@ -258,7 +258,7 @@ class _Headline extends StatelessWidget {
                   const TextSpan(text: ' viraram '),
                   TextSpan(
                     text: '${formatCount(workItems)} frentes de trabalho',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: accent,
                     ),
@@ -281,7 +281,7 @@ class _Legend extends StatelessWidget {
   const _Legend();
 
   @override
-  Widget build(BuildContext context) => const Wrap(
+  Widget build(BuildContext context) => Wrap(
         spacing: 12,
         children: [
           _LegendDot(color: statusCritical, label: 'Aberto'),
@@ -304,7 +304,7 @@ class _LegendDot extends StatelessWidget {
         children: [
           Icon(Icons.circle, color: color, size: 9),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(color: mutedInk, fontSize: 11)),
+          Text(label, style: TextStyle(color: mutedInk, fontSize: 12)),
         ],
       );
 }
@@ -347,7 +347,7 @@ class _GroupCard extends StatelessWidget {
                   '${group['code']} · ${group['causeLabel']}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ink,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -365,7 +365,7 @@ class _GroupCard extends StatelessWidget {
             'Raiz: ${group['rootNodeName']} (${group['rootNodeType']}) · ${group['areaNames']}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: mutedInk, fontSize: 11),
+            style: TextStyle(color: mutedInk, fontSize: 12),
           ),
           const SizedBox(height: 10),
           Row(
@@ -414,7 +414,7 @@ class _GroupCard extends StatelessWidget {
                                 ? 'Sem chamados ainda: clientes já avisados'
                                 : 'Triagem conferida: $confirmed de $tickets'
                                     '${questioned > 0 ? ' · $questioned a conferir' : ''}',
-                            style: const TextStyle(color: mutedInk, fontSize: 11),
+                            style: TextStyle(color: mutedInk, fontSize: 12),
                           ),
                         ),
                       ],
@@ -445,14 +445,14 @@ class _GroupCard extends StatelessWidget {
             Text(
               'Encerrado às ${formatTime(group['resolvedAt'] as String?)}: '
               '${tickets - followUps} de $tickets chamado${tickets == 1 ? '' : 's'} encerrado${tickets == 1 ? '' : 's'} com uma única ação.',
-              style: const TextStyle(color: statusNormal, fontSize: 12, fontWeight: FontWeight.w600),
+              style: TextStyle(color: statusNormal, fontSize: 12, fontWeight: FontWeight.w600),
             ),
             if (followUps > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   '$followUps cliente${followUps == 1 ? '' : 's'} ainda offline: chamado${followUps == 1 ? '' : 's'} mantido${followUps == 1 ? '' : 's'} em acompanhamento.',
-                  style: const TextStyle(color: statusInvestigating, fontSize: 11),
+                  style: TextStyle(color: statusInvestigating, fontSize: 12),
                 ),
               ),
           ],
@@ -485,7 +485,7 @@ class _Fact extends StatelessWidget {
               ),
               TextSpan(
                 text: label,
-                style: const TextStyle(color: mutedInk, fontSize: 11),
+                style: TextStyle(color: mutedInk, fontSize: 12),
               ),
             ],
           ),
@@ -582,7 +582,7 @@ class _QueueCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ink,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -593,10 +593,10 @@ class _QueueCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 3),
-          Text(detail, style: const TextStyle(color: mutedInk, fontSize: 11)),
+          Text(detail, style: TextStyle(color: mutedInk, fontSize: 12)),
           const SizedBox(height: 10),
           if (sample.isEmpty)
-            const Text(
+            Text(
               'Nenhum chamado nesta fila.',
               style: TextStyle(color: mutedInk, fontSize: 12),
             )

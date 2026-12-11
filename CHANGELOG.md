@@ -3,6 +3,18 @@
 Official versions of SignalX. Numbering and rollback steps: [docs/versioning.md](docs/versioning.md).
 Newest first. "Roll back to" is the version (tag) that restores the state before that release.
 
+## v1.2 — 2026-12-11 · Dark mode and readable labels
+
+- Tag: `v1.2` · merge commit of #PR_NUMBER · Roll back to: `v1.1` (revert that merge commit with `git revert -m 1`)
+- Database migration: none (frontend only)
+
+Included:
+- #PR_NUMBER Dark mode with the SignalX palette at night: teal and status colors kept, lightened for text on dark
+  surfaces (every text pair ≥ 4.5:1, WCAG AA), fixed fills behind white text, night map tiles. Follows the system by
+  default; the sun/moon button in the top bar switches and the choice is remembered. Switching keeps the open tab and
+  data.
+- Labels from 8–11 px raised to 12 px, uppercase label spacing tightened.
+
 ## v1.1 — 2026-12-11 · Live feedback in the panel
 
 - Tag: `v1.1` · merge commit of #70: `7fadf74` · Roll back to: `v1.0` (`git revert -m 1 7fadf74`)

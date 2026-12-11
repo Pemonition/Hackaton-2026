@@ -233,17 +233,17 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
       padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 650 ? 14 : 22),
       children: [
         if (_error != null) ErrorBanner(_error!, onRetry: refresh),
-        const Text(
+        Text(
           'AMBIENTE SINTÉTICO',
           style: TextStyle(
             color: accent,
-            fontSize: 9,
-            letterSpacing: 1.1,
+            fontSize: 12,
+            letterSpacing: 0.6,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Simulador de rede',
           style: TextStyle(
             color: ink,
@@ -255,7 +255,7 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
         const SizedBox(height: 3),
         Text(
           'Gere um cenário para acompanhar a detecção automática. Use os dados da topologia carregada pela API.',
-          style: const TextStyle(color: mutedInk, fontSize: 11),
+          style: TextStyle(color: mutedInk, fontSize: 12),
         ),
         const SizedBox(height: 12),
         if (_topology != null)
@@ -445,17 +445,17 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
             margin: const EdgeInsets.only(top: 8),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xffeef5f5),
+              color: accentWash,
               borderRadius: BorderRadius.circular(5),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_outline, color: accent, size: 16),
+                Icon(Icons.check_circle_outline, color: accent, size: 16),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     _message!,
-                    style: const TextStyle(color: accent, fontSize: 11),
+                    style: TextStyle(color: accent, fontSize: 12),
                   ),
                 ),
               ],
@@ -467,9 +467,9 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
           detail: 'Registro de cenários para avaliar o detector',
         ),
         const SizedBox(height: 3),
-        const Text(
+        Text(
           'Esta informação é a verdade do simulador e não é enviada ao detector.',
-          style: TextStyle(color: mutedInk, fontSize: 10),
+          style: TextStyle(color: mutedInk, fontSize: 12),
         ),
         const SizedBox(height: 8),
         if (_faults.isEmpty)
@@ -526,15 +526,15 @@ class _FaultRow extends StatelessWidget {
                 children: [
                   Text(
                     '${fault['causeLabel']} · ${fault['nodeName']} · ${formatCount((fault['affectedCustomers'] as num).toInt())} clientes',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: ink,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
                     '${fault['faultId']} · ${fault['origin'] == 'MANUAL' ? 'manual' : 'automática'} · início ${formatTime(fault['startedAt'] as String?)} · fim ${formatTime(fault['endedAt'] as String?)}',
-                    style: const TextStyle(color: mutedInk, fontSize: 9),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                 ],
               ),
@@ -545,7 +545,7 @@ class _FaultRow extends StatelessWidget {
                 child: const Text('Normalizar'),
               )
             else
-              const Pill('Encerrada', color: statusNormal),
+              Pill('Encerrada', color: statusNormal),
           ],
         ),
       );
@@ -673,7 +673,7 @@ class _DetectionCard extends StatelessWidget {
                         child: Text(
                           title,
                           key: ValueKey(incident == null && !detection.gaveUp),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: ink,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -684,7 +684,7 @@ class _DetectionCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         detail,
-                        style: const TextStyle(color: mutedInk, fontSize: 12),
+                        style: TextStyle(color: mutedInk, fontSize: 12),
                       ),
                     ],
                   ),
@@ -726,7 +726,7 @@ class _DetectionCard extends StatelessWidget {
                         : 'Dentro da meta de ${_Detection.target.inSeconds} s',
                 style: TextStyle(
                   color: incident == null ? mutedInk : color,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight:
                       incident == null ? FontWeight.w400 : FontWeight.w600,
                   fontFeatures: const [FontFeature.tabularFigures()],

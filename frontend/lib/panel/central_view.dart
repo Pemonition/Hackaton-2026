@@ -84,12 +84,12 @@ class _CentralViewState extends State<CentralView> with Polling {
         if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
         Row(
           children: [
-            const Text(
+            Text(
               'CENTRAL SIGNALX · EXTRA PÓS-DEMO',
               style: TextStyle(
                 color: accent,
-                fontSize: 9,
-                letterSpacing: 1.1,
+                fontSize: 12,
+                letterSpacing: 0.6,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -103,7 +103,7 @@ class _CentralViewState extends State<CentralView> with Polling {
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Clientes falando com a central',
           style: TextStyle(
             color: ink,
@@ -113,11 +113,11 @@ class _CentralViewState extends State<CentralView> with Polling {
           ),
         ),
         const SizedBox(height: 3),
-        const Text(
+        Text(
           'Conversas simuladas no estilo WhatsApp. Quem escreve são clientes fictícios do simulador (ou você, '
           'abaixo). A resposta usa só os fatos do sistema — falha massiva, queda isolada, em análise ou '
           'conexão normal, com ocorrência e previsão. Com a IA ligada, o Claude apenas redige o texto.',
-          style: TextStyle(color: mutedInk, fontSize: 11),
+          style: TextStyle(color: mutedInk, fontSize: 12),
         ),
         const SizedBox(height: 14),
         Wrap(
@@ -272,7 +272,7 @@ class _Composer extends StatelessWidget {
                     ActionChip(
                       label: Text(
                         '${suggestion['name']} · ${suggestion['hint']}',
-                        style: const TextStyle(fontSize: 11),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       onPressed: () =>
                           onPick(suggestion['customerId'] as String? ?? ''),
@@ -312,8 +312,8 @@ class _ConversationCard extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: const BoxDecoration(
-              color: accent,
+            decoration: BoxDecoration(
+              color: accentFill,
               borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
             ),
             child: Row(
@@ -341,7 +341,7 @@ class _ConversationCard extends StatelessWidget {
                         '${conversation['source'] == 'MANUAL' ? ' · digitado' : ''}',
                         style: const TextStyle(
                           color: Colors.white70,
-                          fontSize: 10,
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -416,19 +416,19 @@ class _ChatLine extends StatelessWidget {
               '$author$ai',
               style: TextStyle(
                 color: sms ? statusInvestigating : accent,
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               line['text'] as String? ?? '',
-              style: const TextStyle(color: ink, fontSize: 12),
+              style: TextStyle(color: ink, fontSize: 12),
             ),
             const SizedBox(height: 2),
             Text(
               formatTime(line['at'] as String?),
-              style: const TextStyle(color: mutedInk, fontSize: 9),
+              style: TextStyle(color: mutedInk, fontSize: 12),
             ),
           ],
         ),

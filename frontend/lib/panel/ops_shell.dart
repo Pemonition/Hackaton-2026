@@ -123,10 +123,10 @@ class _OpsShellState extends State<OpsShell>
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: const Color(0xffe8f1f1),
+                  color: accentSoft,
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: const Icon(Icons.graphic_eq, color: accent, size: 19),
+                child: Icon(Icons.graphic_eq, color: accent, size: 19),
               ),
               const SizedBox(width: 9),
             ],
@@ -134,11 +134,11 @@ class _OpsShellState extends State<OpsShell>
               child: Row(
                 children: [
                   if (wide) ...[
-                    const Text(
+                    Text(
                       'Operações',
                       style: TextStyle(color: mutedInk, fontSize: 12),
                     ),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 10),
                       child: Icon(
                         Icons.chevron_right,
@@ -152,7 +152,7 @@ class _OpsShellState extends State<OpsShell>
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: ink,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -176,10 +176,11 @@ class _OpsShellState extends State<OpsShell>
               child: Center(
                 child: Text(
                   widget.email,
-                  style: const TextStyle(color: mutedInk, fontSize: 11),
+                  style: TextStyle(color: mutedInk, fontSize: 12),
                 ),
               ),
             ),
+          const ThemeToggle(),
           IconButton(
             tooltip: 'Sair',
             onPressed: widget.onSignOut,
@@ -238,21 +239,21 @@ class _TopContext extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 1,
             height: 24,
             child: ColoredBox(color: panelBorder),
           ),
           const SizedBox(width: 18),
-          const Text(
+          Text(
             'Vale do Itajaí / SC',
             style: TextStyle(
-                color: ink, fontSize: 11, fontWeight: FontWeight.w600),
+                color: ink, fontSize: 12, fontWeight: FontWeight.w600),
           ),
           const SizedBox(width: 24),
           Container(width: 1, height: 24, color: panelBorder),
           const SizedBox(width: 12),
-          const Pill('Ambiente simulado', color: accent),
+          Pill('Ambiente simulado', color: accent),
           const SizedBox(width: 14),
         ],
       );
@@ -278,7 +279,7 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: 205,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: panelCard,
           border: Border(right: BorderSide(color: panelBorder)),
         ),
@@ -293,14 +294,14 @@ class _Sidebar extends StatelessWidget {
                     width: 31,
                     height: 31,
                     decoration: BoxDecoration(
-                      color: const Color(0xffe8f1f1),
+                      color: accentSoft,
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child:
-                        const Icon(Icons.graphic_eq, color: accent, size: 20),
+                        Icon(Icons.graphic_eq, color: accent, size: 20),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -315,7 +316,7 @@ class _Sidebar extends StatelessWidget {
                         SizedBox(height: 2),
                         Text(
                           'Operação de fibra',
-                          style: TextStyle(color: mutedInk, fontSize: 10),
+                          style: TextStyle(color: mutedInk, fontSize: 12),
                         ),
                       ],
                     ),
@@ -323,14 +324,14 @@ class _Sidebar extends StatelessWidget {
                 ],
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(18, 0, 12, 9),
               child: Text(
                 'CENTRAL DE OPERAÇÕES',
                 style: TextStyle(
                   color: mutedInk,
-                  fontSize: 9,
-                  letterSpacing: 1.05,
+                  fontSize: 12,
+                  letterSpacing: 0.6,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -352,7 +353,7 @@ class _Sidebar extends StatelessWidget {
                     duration: motionOf(context, motionFast),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: const Color(0xffe8f1f1),
+                        color: accentSoft,
                         borderRadius: BorderRadius.circular(5),
                       ),
                     ),
@@ -387,15 +388,15 @@ class _Sidebar extends StatelessWidget {
                   border: Border.all(color: panelBorder),
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'TURNO ATUAL',
                       style: TextStyle(
                         color: mutedInk,
-                        fontSize: 9,
-                        letterSpacing: 0.8,
+                        fontSize: 12,
+                        letterSpacing: 0.6,
                       ),
                     ),
                     SizedBox(height: 6),
@@ -407,7 +408,7 @@ class _Sidebar extends StatelessWidget {
                           'Equipe NOC',
                           style: TextStyle(
                             color: ink,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -416,7 +417,7 @@ class _Sidebar extends StatelessWidget {
                     SizedBox(height: 5),
                     Text(
                       '08:00–16:00 · BRT',
-                      style: TextStyle(color: mutedInk, fontSize: 9),
+                      style: TextStyle(color: mutedInk, fontSize: 12),
                     ),
                   ],
                 ),
@@ -464,7 +465,7 @@ class _NavItem extends StatelessWidget {
                     label,
                     style: TextStyle(
                       color: selected ? accent : ink,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),

@@ -57,17 +57,17 @@ class _MetricsViewState extends State<MetricsView> with Polling {
       padding: const EdgeInsets.all(22),
       children: [
         if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
-        const Text(
+        Text(
           'INDICADORES DE OPERAÇÃO',
           style: TextStyle(
             color: accent,
-            fontSize: 9,
-            letterSpacing: 1.1,
+            fontSize: 12,
+            letterSpacing: 0.6,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Métricas do Demo Day',
           style: TextStyle(
             color: ink,
@@ -77,9 +77,9 @@ class _MetricsViewState extends State<MetricsView> with Polling {
           ),
         ),
         const SizedBox(height: 3),
-        const Text(
+        Text(
           'Detecção, classificação da causa e avisos, comparados com as falhas registradas pelo simulador.',
-          style: TextStyle(color: mutedInk, fontSize: 11),
+          style: TextStyle(color: mutedInk, fontSize: 12),
         ),
         const SizedBox(height: 14),
         const SectionHeading(

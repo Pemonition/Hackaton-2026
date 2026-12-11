@@ -1,23 +1,174 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api_client.dart';
 
-const accent = Color(0xff176d70);
-const panelCard = Color(0xffffffff);
-const pageBackground = Color(0xfff3f5f7);
-const ink = Color(0xff25313b);
-const mutedInk = Color(0xff687580);
-const panelBorder = Color(0xffdce2e7);
-const statusCritical = Color(0xffb43842);
-const statusAttention = Color(0xffa9521b);
-const statusInvestigating = Color(0xff8a6a15);
-const statusNormal = Color(0xff28704b);
+/// SignalX colors for one appearance. The light set is the team's original palette; the dark set is the same
+/// identity at night (teal and status hues kept, lightened for text on dark surfaces, every text pair ≥ 4.5:1).
+@immutable
+class SignalXPalette {
+  const SignalXPalette({
+    required this.brightness,
+    required this.accent,
+    required this.accentFill,
+    required this.onAccentFill,
+    required this.accentSoft,
+    required this.accentWash,
+    required this.panelCard,
+    required this.pageBackground,
+    required this.subtleSurface,
+    required this.inputFill,
+    required this.ink,
+    required this.mutedInk,
+    required this.panelBorder,
+    required this.skeletonHighlight,
+    required this.statusCritical,
+    required this.statusAttention,
+    required this.statusInvestigating,
+    required this.statusNormal,
+    required this.fiberCut,
+    required this.powerOutage,
+  });
+
+  final Brightness brightness;
+
+  /// Teal for text, icons and outlines.
+  final Color accent;
+
+  /// Teal behind white text (filled buttons, own chat bubbles, headers).
+  final Color accentFill;
+  final Color onAccentFill;
+
+  /// Teal-tinted surfaces: selected navigation, the simulator notice.
+  final Color accentSoft;
+  final Color accentWash;
+  final Color panelCard;
+  final Color pageBackground;
+
+  /// Table headers and quoted messages.
+  final Color subtleSurface;
+  final Color inputFill;
+  final Color ink;
+  final Color mutedInk;
+  final Color panelBorder;
+  final Color skeletonHighlight;
+  final Color statusCritical;
+  final Color statusAttention;
+  final Color statusInvestigating;
+  final Color statusNormal;
+  final Color fiberCut;
+  final Color powerOutage;
+
+  bool get isDark => brightness == Brightness.dark;
+}
+
+const lightPalette = SignalXPalette(
+  brightness: Brightness.light,
+  accent: Color(0xff176d70),
+  accentFill: Color(0xff176d70),
+  onAccentFill: Color(0xffffffff),
+  accentSoft: Color(0xffe8f1f1),
+  accentWash: Color(0xffeef5f5),
+  panelCard: Color(0xffffffff),
+  pageBackground: Color(0xfff3f5f7),
+  subtleSurface: Color(0xfff7f9fa),
+  inputFill: Color(0xffffffff),
+  ink: Color(0xff25313b),
+  mutedInk: Color(0xff687580),
+  panelBorder: Color(0xffdce2e7),
+  skeletonHighlight: Color(0xffeef1f4),
+  statusCritical: Color(0xffb43842),
+  statusAttention: Color(0xffa9521b),
+  statusInvestigating: Color(0xff8a6a15),
+  statusNormal: Color(0xff28704b),
+  fiberCut: Color(0xff9b541d),
+  powerOutage: Color(0xff856810),
+);
+
+const darkPalette = SignalXPalette(
+  brightness: Brightness.dark,
+  accent: Color(0xff5fb2b4),
+  accentFill: Color(0xff1d7477),
+  onAccentFill: Color(0xffffffff),
+  accentSoft: Color(0xff1b3133),
+  accentWash: Color(0xff18292b),
+  panelCard: Color(0xff161d22),
+  pageBackground: Color(0xff0e1316),
+  subtleSurface: Color(0xff1b2329),
+  inputFill: Color(0xff11181c),
+  ink: Color(0xffe4eaee),
+  mutedInk: Color(0xff9babb6),
+  panelBorder: Color(0xff2a353d),
+  skeletonHighlight: Color(0xff24303a),
+  statusCritical: Color(0xffee7d86),
+  statusAttention: Color(0xffe39a62),
+  statusInvestigating: Color(0xffd5b45a),
+  statusNormal: Color(0xff63c08f),
+  fiberCut: Color(0xffdd9a62),
+  powerOutage: Color(0xffcdb055),
+);
+
+/// Fixed fill for critical map markers and alert banners: white text on it passes 5.9:1 in both themes.
+const criticalFill = Color(0xffb43842);
+
+/// The palette the panel is drawn with; set by the app shell (see `SignalXApp` in main.dart).
+SignalXPalette palette = lightPalette;
+
+/// Light, dark or follow the system. Saved in the browser (localStorage) so a reload keeps the choice.
+enum ThemeChoice { system, light, dark }
+
+class ThemeController extends ValueNotifier<ThemeChoice> {
+  ThemeController() : super(ThemeChoice.system);
+
+  static const _key = 'ui.theme';
+
+  Future<void> load() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString(_key);
+      value = ThemeChoice.values.firstWhere(
+        (choice) => choice.name == saved,
+        orElse: () => ThemeChoice.system,
+      );
+    } on Exception {
+      // Storage unavailable: keep following the system.
+    }
+  }
+
+  Future<void> choose(ThemeChoice choice) async {
+    value = choice;
+    try {
+      await (await SharedPreferences.getInstance()).setString(_key, choice.name);
+    } on Exception {
+      // The choice still applies for this visit.
+    }
+  }
+}
+
+final themeController = ThemeController();
+
+Color get accent => palette.accent;
+Color get accentFill => palette.accentFill;
+Color get onAccentFill => palette.onAccentFill;
+Color get accentSoft => palette.accentSoft;
+Color get accentWash => palette.accentWash;
+Color get panelCard => palette.panelCard;
+Color get pageBackground => palette.pageBackground;
+Color get subtleSurface => palette.subtleSurface;
+Color get inputFill => palette.inputFill;
+Color get ink => palette.ink;
+Color get mutedInk => palette.mutedInk;
+Color get panelBorder => palette.panelBorder;
+Color get skeletonHighlight => palette.skeletonHighlight;
+Color get statusCritical => palette.statusCritical;
+Color get statusAttention => palette.statusAttention;
+Color get statusInvestigating => palette.statusInvestigating;
+Color get statusNormal => palette.statusNormal;
 
 Color causeColor(String? cause) => switch (cause) {
-      'FIBER_CUT' => const Color(0xff9b541d),
-      'POWER_OUTAGE' => const Color(0xff856810),
+      'FIBER_CUT' => palette.fiberCut,
+      'POWER_OUTAGE' => palette.powerOutage,
       'EQUIPMENT_FAILURE' => accent,
       _ => mutedInk,
     };
@@ -138,7 +289,7 @@ class StatTile extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(color: mutedInk, fontSize: 12),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                   const SizedBox(height: 4),
                   if (count != null)
@@ -154,7 +305,7 @@ class StatTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       hint!,
-                      style: const TextStyle(color: mutedInk, fontSize: 11),
+                      style: TextStyle(color: mutedInk, fontSize: 12),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -169,10 +320,13 @@ class StatTile extends StatelessWidget {
 }
 
 class Pill extends StatelessWidget {
-  const Pill(this.text, {this.color = accent, super.key});
+  const Pill(this.text, {Color? color, super.key}) : _color = color;
 
   final String text;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to the theme's accent.
+  Color get color => _color ?? accent;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -185,7 +339,7 @@ class Pill extends StatelessWidget {
           text,
           style: TextStyle(
             color: color,
-            fontSize: 11,
+            fontSize: 12,
             height: 1.1,
             fontWeight: FontWeight.w600,
           ),
@@ -210,7 +364,7 @@ class SectionHeading extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ink,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -220,7 +374,7 @@ class SectionHeading extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     detail!,
-                    style: const TextStyle(color: mutedInk, fontSize: 11),
+                    style: TextStyle(color: mutedInk, fontSize: 12),
                   ),
                 ],
               ],
@@ -261,12 +415,12 @@ class ErrorBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.error_outline, color: statusCritical, size: 18),
+            Icon(Icons.error_outline, color: statusCritical, size: 18),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: statusCritical, fontSize: 12),
+                style: TextStyle(color: statusCritical, fontSize: 12),
               ),
             ),
             if (onRetry != null)
@@ -300,14 +454,14 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 title,
-                style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+                style: TextStyle(color: ink, fontWeight: FontWeight.w600),
               ),
               if (detail != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   detail!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: mutedInk, fontSize: 12),
+                  style: TextStyle(color: mutedInk, fontSize: 12),
                 ),
               ],
             ],
@@ -390,7 +544,7 @@ class RestorationEstimate extends StatelessWidget {
                   'PREVISÃO DE NORMALIZAÇÃO',
                   style: TextStyle(
                     color: color,
-                    fontSize: 8,
+                    fontSize: 12,
                     letterSpacing: 0.6,
                     fontWeight: FontWeight.w700,
                   ),
@@ -398,16 +552,16 @@ class RestorationEstimate extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ink,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(
                   restorationBasis(restoration),
-                  style: const TextStyle(color: mutedInk, fontSize: 9),
+                  style: TextStyle(color: mutedInk, fontSize: 12),
                 ),
               ],
             ),
@@ -471,13 +625,15 @@ class FreshEntry extends StatefulWidget {
   const FreshEntry({
     required this.fresh,
     required this.child,
-    this.tint = statusCritical,
+    this.tint,
     super.key,
   });
 
   final bool fresh;
   final Widget child;
-  final Color tint;
+
+  /// Defaults to the critical status color.
+  final Color? tint;
 
   @override
   State<FreshEntry> createState() => _FreshEntryState();
@@ -523,7 +679,8 @@ class _FreshEntryState extends State<FreshEntry>
               offset: Offset(0, -10 * (1 - enter)),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: widget.tint.withValues(alpha: 0.10 * tint),
+                  color: (widget.tint ?? statusCritical)
+                      .withValues(alpha: 0.10 * tint),
                 ),
                 child: child,
               ),
@@ -617,7 +774,7 @@ class _PulsingPillState extends State<PulsingPill>
               widget.text,
               style: TextStyle(
                 color: widget.color,
-                fontSize: 11,
+                fontSize: 12,
                 height: 1.1,
                 fontWeight: FontWeight.w600,
               ),
@@ -771,7 +928,7 @@ class _LivePillState extends State<LivePill>
                       key: ValueKey(reconnecting),
                       style: TextStyle(
                         color: reconnecting ? statusAttention : mutedInk,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight:
                             reconnecting ? FontWeight.w600 : FontWeight.w400,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -826,7 +983,8 @@ class _SkeletonBoxState extends State<SkeletonBox>
         animation: _controller,
         builder: (context, _) {
           final x = -1.5 + 3 * _controller.value;
-          return Container(
+          // Align keeps the requested width inside a ListView, which stretches its children.
+          final box = Container(
             width: widget.width,
             height: widget.height,
             decoration: BoxDecoration(
@@ -834,10 +992,18 @@ class _SkeletonBoxState extends State<SkeletonBox>
               gradient: LinearGradient(
                 begin: Alignment(x - 1, 0),
                 end: Alignment(x + 1, 0),
-                colors: const [panelBorder, Color(0xffeef1f4), panelBorder],
+                colors: [panelBorder, skeletonHighlight, panelBorder],
               ),
             ),
           );
+          return widget.width == null
+              ? box
+              : Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: box,
+                );
         },
       );
 }
@@ -957,7 +1123,7 @@ class _CopyButtonState extends State<CopyButton> {
           side: BorderSide(color: _copied ? statusNormal : panelBorder),
           animationDuration: motionOf(context, motionMedium),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
         icon: AnimatedSwitcher(
           duration: motionOf(context, motionFast),
@@ -974,5 +1140,36 @@ class _CopyButtonState extends State<CopyButton> {
             key: ValueKey(_copied),
           ),
         ),
+      );
+}
+
+
+/// Sun/moon button in the app bar: switches between light and dark and remembers the choice.
+class ThemeToggle extends StatelessWidget {
+  const ThemeToggle({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeChoice>(
+        valueListenable: themeController,
+        builder: (context, choice, child) {
+          final dark = palette.isDark;
+          return IconButton(
+            tooltip: dark ? 'Modo claro' : 'Modo escuro',
+            onPressed: () => themeController
+                .choose(dark ? ThemeChoice.light : ThemeChoice.dark),
+            icon: AnimatedSwitcher(
+              duration: motionOf(context, motionMedium),
+              transitionBuilder: (child, animation) => RotationTransition(
+                turns: Tween<double>(begin: 0.75, end: 1).animate(animation),
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+              child: Icon(
+                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                key: ValueKey(dark),
+                size: 19,
+              ),
+            ),
+          );
+        },
       );
 }

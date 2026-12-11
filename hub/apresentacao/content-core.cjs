@@ -9,12 +9,12 @@ const DeckContent = (() => {
     catch { return ''; }
   };
   function validate(raw) {
-    if (!raw || !Array.isArray(raw.slides) || raw.slides.length < 1 || raw.slides.length > 40) throw new Error('O conteúdo precisa ter de 1 a 40 telas.');
+    if (!raw || !Array.isArray(raw.slides) || raw.slides.length < 1 || raw.slides.length > 40) throw new Error('The content needs 1 to 40 screens.');
     const ids = new Set();
     const slides = raw.slides.map((slide, index) => {
-      if (!slide || !slide.title || typeof slide.title !== 'string') throw new Error(`A tela ${index + 1} precisa de um título.`);
+      if (!slide || !slide.title || typeof slide.title !== 'string') throw new Error(`Screen ${index + 1} needs a title.`);
       const id = /^[a-z0-9-]{1,70}$/.test(slide.id) ? slide.id : `tela-${index + 1}`;
-      if (ids.has(id)) throw new Error('Cada tela precisa de um identificador diferente.');
+      if (ids.has(id)) throw new Error('Each screen needs a different id.');
       ids.add(id);
       const visual = {};
       if (slide.visual && typeof slide.visual === 'object') {

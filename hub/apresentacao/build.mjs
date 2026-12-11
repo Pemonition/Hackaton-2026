@@ -23,15 +23,15 @@ const speaking=data.slides.filter(s=>s.seconds>0), reserve=data.slides.filter(s=
 const total=speaking.reduce((n,s)=>n+s.seconds,0);
 const fmt=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
 let clock=0;
-const split=notes=>{const m=/^FALA \(EN[^)]*\): "([\s\S]*?)"\s*/.exec(notes||'');return m?{line:m[1],rest:notes.slice(m[0].length)}:{line:'',rest:notes||''};};
+const split=notes=>{const m=/^LINE[^:]*: ("?)([\s\S]*?)\1(?:\n\n|$)/.exec(notes||'');return m?{line:m[2],rest:notes.slice(m[0].length)}:{line:'',rest:notes||''};};
 const card=(s,reserveCard)=>{const {line,rest}=split(s.notes);const start=fmt(clock);if(!reserveCard)clock+=s.seconds;
   const idx=data.slides.indexOf(s)+1;
-  return `<article class="card${reserveCard?' reserve':''}"><header><span class="who">${esc(s.speaker)}</span><span class="time">${reserveCard?'reserva':`${start} · ${s.seconds}s`}</span></header>
-<h2><a href="index.html#${esc(s.id)}" target="_blank" rel="noopener">Tela ${idx}</a> · ${esc(s.title)}</h2>
+  return `<article class="card${reserveCard?' reserve':''}"><header><span class="who">${esc(s.speaker)}</span><span class="time">${reserveCard?'reserve':`${start} · ${s.seconds}s`}</span></header>
+<h2><a href="index.html#${esc(s.id)}" target="_blank" rel="noopener">Screen ${idx}</a> · ${esc(s.title)}</h2>
 ${line?`<blockquote>${esc(line).replace(/\[([^\]]+)\]/g,'<span class="cue">[$1]</span>')}</blockquote>`:''}
-${rest.trim()?`<details><summary>Notas e indicações</summary><p>${esc(rest.trim()).replace(/\n/g,'<br>')}</p></details>`:''}</article>`;};
-const roteiro=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roteiro · ${esc(data.title)}</title><style>
+${rest.trim()?`<details><summary>Notes and stage directions</summary><p>${esc(rest.trim()).replace(/\n/g,'<br>')}</p></details>`:''}</article>`;};
+const roteiro=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Script · ${esc(data.title)}</title><style>
 :root{--ink:#25313b;--muted:#687580;--line:#dce2e7;--accent:#176d70;--bg:#f3f5f7;--card:#fff;--warn:#a9521b}
 @media (prefers-color-scheme:dark){:root{--ink:#e6edf2;--muted:#9fb0bc;--line:#2c3a44;--accent:#4fb3b6;--bg:#11181d;--card:#182229;--warn:#e0915a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -46,20 +46,20 @@ blockquote{margin:0;padding:0 0 0 12px;border-left:2px solid var(--line);font-si
 details{margin-top:8px;color:var(--muted);font-size:.9rem}summary{cursor:pointer}h2.sec{font-size:1.1rem;margin:28px 0 10px}
 @media print{.actions,details{display:none}body{background:#fff}.card{break-inside:avoid}}
 </style></head><body><main>
-<p class="sub">${esc(data.team)}</p><h1>Roteiro do pitch · ${esc(data.title)}</h1>
-<p class="sub">${speaking.length} falas · ~${fmt(total)} min · ${esc(data.date)} · ${esc(data.reference)}</p>
-<div class="actions"><a class="primary" href="index.html" target="_blank" rel="noopener">▶ Abrir apresentação</a><a href="index.html#mapa" target="_blank" rel="noopener">Mapa das telas</a>${data.demoUrl?`<a href="${esc(data.demoUrl)}" target="_blank" rel="noopener">Painel ao vivo</a>`:''}<a href="#" onclick="print();return false">Imprimir</a></div>
-<section class="box"><h3>Checklist antes de começar</h3><ol>
-<li>Abrir o painel no Render 5 minutos antes (o plano grátis acorda devagar) e entrar com o usuário demo.</li>
-<li>Deixar abertas as abas <b>Simulador</b>, <b>Visão do cliente</b> e <b>Triagem</b>.</li>
-<li>Apresentação em tela cheia; tecla <b>N</b> mostra as notas, setas avançam.</li>
-<li>Plano B: <code>docker compose up --build</code> num notebook ou o vídeo de backup.</li>
-<li>No fim, mostrar o QR/URL e o usuário demo para a banca testar como cliente.</li></ol></section>
-<h2 class="sec">Falas, na ordem</h2>
+<p class="sub">${esc(data.team)}</p><h1>Pitch script · ${esc(data.title)}</h1>
+<p class="sub">${speaking.length} speaking parts · ~${fmt(total)} min · ${esc(data.date)} · ${esc(data.reference)}</p>
+<div class="actions"><a class="primary" href="index.html" target="_blank" rel="noopener">▶ Open presentation</a><a href="index.html#mapa" target="_blank" rel="noopener">Screen map</a>${data.demoUrl?`<a href="${esc(data.demoUrl)}" target="_blank" rel="noopener">Live panel</a>`:''}<a href="#" onclick="print();return false">Print</a></div>
+<section class="box"><h3>Checklist before starting</h3><ol>
+<li>Open the panel on Render 5 minutes early (the free plan wakes up slowly) and sign in with the demo account.</li>
+<li>Keep the <b>Simulador</b>, <b>Visão do cliente</b> and <b>Triagem</b> tabs open.</li>
+<li>Presentation in full screen; <b>N</b> shows the notes, arrow keys move on.</li>
+<li>Plan B: <code>docker compose up --build</code> on a laptop, or the backup video.</li>
+<li>At the end, show the QR/URL and the demo account so the jury can try it as a customer.</li></ol></section>
+<h2 class="sec">Speaking parts, in order</h2>
 ${speaking.map(s=>card(s,false)).join('\n')}
-<h2 class="sec">Telas de reserva (só se perguntarem ou sobrar tempo)</h2>
+<h2 class="sec">Reserve screens (only if asked or time allows)</h2>
 ${reserve.map(s=>card(s,true)).join('\n')}
-<p class="sub">Gerado de <code>hub/apresentacao/conteudo.json</code> por <code>build.mjs</code>. Edite o JSON e rode <code>node hub/apresentacao/build.mjs</code>.</p>
+<p class="sub">Generated from <code>hub/apresentacao/conteudo.json</code> by <code>build.mjs</code>. Edit the JSON and run <code>node hub/apresentacao/build.mjs</code>.</p>
 </main></body></html>`;
 await writeFile(join(root,'roteiro.html'),roteiro,'utf8');
-console.log(`${join(root,'roteiro.html')} · ${speaking.length} falas · ${fmt(total)}`);
+console.log(`${join(root,'roteiro.html')} · ${speaking.length} parts · ${fmt(total)}`);

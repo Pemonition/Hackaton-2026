@@ -5,11 +5,11 @@ Newest first. "Roll back to" is the version (tag) that restores the state before
 
 ## v1.2 — 2026-12-11 · Dark mode and readable labels
 
-- Tag: `v1.2` · merge commit of #PR_NUMBER · Roll back to: `v1.1` (revert that merge commit with `git revert -m 1`)
+- Tag: `v1.2` · merge commit of #72 · Roll back to: `v1.1` (revert that merge commit with `git revert -m 1`)
 - Database migration: none (frontend only)
 
 Included:
-- #PR_NUMBER Dark mode with the SignalX palette at night: teal and status colors kept, lightened for text on dark
+- #72 Dark mode with the SignalX palette at night: teal and status colors kept, lightened for text on dark
   surfaces (every text pair ≥ 4.5:1, WCAG AA), fixed fills behind white text, night map tiles. Follows the system by
   default; the sun/moon button in the top bar switches and the choice is remembered. Switching keeps the open tab and
   data.

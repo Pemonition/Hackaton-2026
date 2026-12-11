@@ -25,7 +25,7 @@
     {
       "eyebrow": "06 · TRANSPARÊNCIA",
       "title": "Como usamos IA (e onde não usamos)",
-      "body": "No produto: nenhuma IA. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis. No desenvolvimento: agentes de IA (Claude Code, Codex) escreveram rascunhos de código e documentação; o Hugo revisou tudo, o CI testou cada PR e nada entrou na main sem revisão. Na coordenação: mensagens do grupo viram issues e o mural do hub com ajuda do Claude, conferidas por uma pessoa. Enunciado: a organização pediu para não processar o documento do desafio com IA; no dia 09/12 o enunciado foi colado em um assistente para organizar requisitos (PR #16). Declaramos isso abertamente; a interpretação e as decisões apresentadas são da equipe. Detalhes: docs/ai-usage.md e /hub/#ia."
+      "body": "No produto: nenhuma IA. Detecção, causa provável e agrupamento são regras determinísticas e explicáveis. No desenvolvimento: agentes de IA (Claude Code, Codex) escreveram rascunhos de código e documentação; o Hugo revisou tudo, o CI testou cada PR e nada entrou na main sem revisão. Na coordenação: mensagens do grupo viram issues e o mural do hub com ajuda do Claude, conferidas por uma pessoa. Enunciado: o time leu, discutiu e definiu tudo junto primeiro; só depois, em 09/12, o texto foi colado em um assistente para organizar o que já tínhamos decidido (PR #16). Como a organização pediu para não processar o documento com IA, declaramos isso abertamente; a interpretação e as decisões apresentadas são da equipe. Detalhes: docs/ai-usage.md e /hub/#ia."
     },
     {
       "eyebrow": "05 · ENTREGA",

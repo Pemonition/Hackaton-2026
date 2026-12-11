@@ -260,7 +260,7 @@
         "In the product: No AI. Detection, cause and the agents are explainable rules.",
         "In the code: AI agents (Claude Code, Codex) drafted code; Hugo reviewed and CI tested every PR.",
         "In the team: Chat messages became issues and the hub board with Claude, checked by a person.",
-        "Challenge statement: It was pasted into an assistant to organize requirements, against the organizers' guidance. We declare it."
+        "Challenge statement: Read, discussed and defined by the team first; only then put into an assistant to organize what we decided (PR #16)."
       ],
       "speaker": "Hugo (reserve: if asked about AI)",
       "seconds": 0,

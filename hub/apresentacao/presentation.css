@@ -25,4 +25,4 @@
 
 .video-launch{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.video-launch button{padding:11px 16px;border-radius:4px;font-size:14px}.cover .video-launch{grid-column:1/-1}#video-dialog{width:min(1280px,96vw);max-width:96vw}#video-el{display:block;width:100%;max-height:74svh;background:#000;border-radius:6px}@media print{.video-launch{display:none!important}}
 [data-mode=official] .toolbar{display:none}[data-mode=official] .slide{min-height:calc(100svh - 78px)}
-.demo-qr h3{margin-bottom:4px}.demo-qr p.qr-maker{margin:0 0 14px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.rsa-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}.rsa-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:8px;background:#e8f1f1}.rsa-word{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.15}.rsa-word strong{font-size:22px;font-weight:700;color:#25313b}.rsa-word small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#687580;margin-top:3px}

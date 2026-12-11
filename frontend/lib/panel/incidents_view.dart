@@ -355,6 +355,7 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
                   );
                 },
               ),
+              _FieldOrderLine(detail['fieldOrder'] as Map<String, dynamic>?),
               const SizedBox(height: 10),
               Text(
                 'Nó raiz: ${incident['rootNodeName']} (${incident['rootNodeId']}) · ${incident['rootNodeType']}',
@@ -398,6 +399,58 @@ class _IncidentsViewState extends State<IncidentsView> with Polling {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Single suggested field order of the incident: crew → place, with the reason.
+class _FieldOrderLine extends StatelessWidget {
+  const _FieldOrderLine(this.order);
+
+  final Map<String, dynamic>? order;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = this.order;
+    if (order == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.engineering_outlined, color: accent, size: 16),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(
+                    text: 'ORDEM DE CAMPO SUGERIDA  ',
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 9,
+                      letterSpacing: 0.6,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  TextSpan(
+                    text: '${order['team']} → ${order['location']}',
+                    style: const TextStyle(
+                      color: ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  TextSpan(
+                    text: '\n${order['reason']}',
+                    style: const TextStyle(color: mutedInk, fontSize: 10),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

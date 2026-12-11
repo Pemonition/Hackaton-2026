@@ -131,6 +131,8 @@ public class IncidentService {
         timeline(id, now, "DETECTED", "Falha massiva detectada: %s em %s (%s). %d clientes afetados."
                 .formatted(cause.label().toLowerCase(), root.name(), incident.areaNames, customers.size()));
         timeline(id, now, "NOTIFIED_START", "Aviso de início enviado para %d clientes (%s).".formatted(customers.size(), CHANNEL));
+        timeline(id, now, "FIELD_ORDER", FieldOrderSuggester.suggest(cause, root.type().name(), root.id(), root.name(),
+                incident.areaNames).timelineMessage());
 
         for (var child : children) {
             jdbc.update("""

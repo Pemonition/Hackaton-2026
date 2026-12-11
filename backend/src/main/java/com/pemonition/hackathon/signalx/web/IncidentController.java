@@ -1,6 +1,8 @@
 package com.pemonition.hackathon.signalx.web;
 
 import com.pemonition.hackathon.signalx.contract.Contract.FaultCause;
+import com.pemonition.hackathon.signalx.incident.FieldOrderSuggester;
+import com.pemonition.hackathon.signalx.incident.FieldOrderSuggester.FieldOrder;
 import com.pemonition.hackathon.signalx.incident.Messages;
 import com.pemonition.hackathon.signalx.incident.RestorationEstimator;
 import com.pemonition.hackathon.signalx.incident.RestorationEstimator.Estimate;
@@ -50,9 +52,12 @@ public class IncidentController {
 
     public record AffectedCustomer(String customerId, String downReason, Instant linkedAt, Instant notifiedAt, Instant restoredAt) {}
 
-    /** {@code restoration} is only present while the incident is active. */
+    /**
+     * {@code restoration} is only present while the incident is active. {@code fieldOrder} is absent for merged
+     * incidents: the incident that absorbed them carries the single order.
+     */
     public record IncidentDetail(IncidentSummary incident, List<TimelineEntry> timeline, List<AffectedCustomer> customers,
-                                 String customerMessage, Estimate restoration) {}
+                                 String customerMessage, Estimate restoration, FieldOrder fieldOrder) {}
 
     @GetMapping
     public List<IncidentSummary> list(@RequestParam(defaultValue = "all") String status,
@@ -83,7 +88,10 @@ public class IncidentController {
                 ? Messages.start(incident.code(), incident.areaNames(), cause)
                 : Messages.resolved(incident.code(), incident.areaNames());
         var estimate = active ? restoration.estimate(cause, incident.openedAt()) : null;
-        return new IncidentDetail(incident, timeline, customers, message, estimate);
+        var fieldOrder = "MERGED".equals(incident.status()) ? null
+                : FieldOrderSuggester.suggest(cause, incident.rootNodeType(), incident.rootNodeId(),
+                        incident.rootNodeName(), incident.areaNames());
+        return new IncidentDetail(incident, timeline, customers, message, estimate, fieldOrder);
     }
 
     static IncidentSummary summary(ResultSet rs, int row) throws SQLException {

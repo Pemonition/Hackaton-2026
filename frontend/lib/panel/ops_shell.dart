@@ -346,10 +346,15 @@ class _Sidebar extends StatelessWidget {
                   left: 7,
                   right: 7,
                   height: _NavItem.height,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: const Color(0xffe8f1f1),
-                      borderRadius: BorderRadius.circular(5),
+                  // Hidden when the selected destination has no sidebar item.
+                  child: AnimatedOpacity(
+                    opacity: index < _items.length ? 1 : 0,
+                    duration: motionOf(context, motionFast),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xffe8f1f1),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
                     ),
                   ),
                 ),

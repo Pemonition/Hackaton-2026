@@ -81,7 +81,7 @@ class _CentralViewState extends State<CentralView> with Polling {
     return ListView(
       padding: const EdgeInsets.all(22),
       children: [
-        if (_error != null) ErrorBanner(_error!, onRetry: refresh),
+        if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
         Row(
           children: [
             const Text(

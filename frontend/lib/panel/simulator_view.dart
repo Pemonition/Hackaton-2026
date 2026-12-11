@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
@@ -5,9 +7,12 @@ import 'widgets.dart';
 
 /// Live fault injection for a judge-selected scenario.
 class SimulatorView extends StatefulWidget {
-  const SimulatorView({required this.api, super.key});
+  const SimulatorView({required this.api, this.onOpenIncident, super.key});
 
   final ApiClient api;
+
+  /// Opens an incident in the "Incidentes" tab (the detection card's "Ver incidente").
+  final ValueChanged<String>? onOpenIncident;
 
   @override
   State<SimulatorView> createState() => _SimulatorViewState();
@@ -35,6 +40,81 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
   String? _message;
   String? _error;
   bool _loading = true;
+  bool _sending = false;
+
+  /// The injection being watched until the detector opens its incident.
+  _Detection? _detection;
+  Timer? _detectionClock;
+  int _detectionRun = 0;
+
+  @override
+  void dispose() {
+    _detectionClock?.cancel();
+    _detectionRun++;
+    super.dispose();
+  }
+
+  Future<Set<String>?> _incidentIdsOrNull() async {
+    try {
+      return await _incidentIds();
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<Set<String>> _incidentIds() async => {
+        for (final incident
+            in await widget.api.get('/api/incidents?status=all&limit=40')
+                as List<dynamic>)
+          incident['id'] as String,
+      };
+
+  /// Polls the incidents until one that did not exist before the injection appears (same cause first,
+  /// then same root node), so the card can say how long detection took as the audience watched it.
+  Future<void> _watchDetection(int run, Set<String> before) async {
+    final detection = _detection!;
+    _detectionClock?.cancel();
+    _detectionClock = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (mounted && run == _detectionRun) setState(() {});
+    });
+    try {
+      while (mounted && run == _detectionRun) {
+        final waited = DateTime.now().difference(detection.startedAt);
+        if (waited > _Detection.giveUpAfter) {
+          setState(() => _detection = detection.timedOut());
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        if (!mounted || run != _detectionRun) return;
+        final List<dynamic> incidents;
+        try {
+          incidents = await widget.api.get('/api/incidents?status=all&limit=40')
+              as List<dynamic>;
+        } on Exception {
+          continue;
+        }
+        final fresh = incidents
+            .cast<Map<String, dynamic>>()
+            .where((incident) => !before.contains(incident['id']))
+            .toList();
+        if (fresh.isEmpty || !mounted || run != _detectionRun) continue;
+        fresh.sort((a, b) => _match(b, detection) - _match(a, detection));
+        setState(
+          () => _detection = detection.found(
+            fresh.first,
+            DateTime.now().difference(detection.startedAt),
+          ),
+        );
+        return;
+      }
+    } finally {
+      if (run == _detectionRun) _detectionClock?.cancel();
+    }
+  }
+
+  static int _match(Map<String, dynamic> incident, _Detection detection) =>
+      (incident['cause'] == detection.cause ? 2 : 0) +
+      (incident['rootNodeId'] == detection.nodeId ? 1 : 0);
 
   @override
   Future<void> refresh() async {
@@ -80,21 +160,49 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
   Future<void> _inject() async {
     final nodeId =
         _nodeId ?? (_nodes.isEmpty ? null : _nodes.first['id'] as String);
-    if (nodeId == null) return;
+    if (nodeId == null || _sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    final run = ++_detectionRun;
+    _detectionClock?.cancel();
     try {
+      // Snapshot first, so the card can tell the new incident apart; without it, inject anyway.
+      final before = await _incidentIdsOrNull();
+      final startedAt = DateTime.now();
       await widget.api.post('/api/simulator/faults', {
         'cause': _cause,
         'nodeId': nodeId,
         'durationSeconds': _duration,
       });
       if (!mounted) return;
-      setState(
-        () => _message =
-            'Falha enviada ao simulador: ${_causes[_cause]} em $nodeId. Acompanhe a aba Incidentes.',
+      final node = _nodes.firstWhere(
+        (candidate) => candidate['id'] == nodeId,
+        orElse: () => {'name': nodeId},
       );
+      setState(() {
+        if (before == null) {
+          _detection = null;
+          _message =
+              'Falha enviada ao simulador: ${_causes[_cause]} em $nodeId. Acompanhe a aba Incidentes.';
+        } else {
+          _message = null;
+          _detection = _Detection(
+            startedAt: startedAt,
+            cause: _cause,
+            causeLabel: _causes[_cause] ?? _cause,
+            nodeId: nodeId,
+            nodeName: '${node['name']}',
+          );
+        }
+      });
+      if (before != null) unawaited(_watchDetection(run, before));
       Future.delayed(const Duration(seconds: 1), refresh);
     } on Exception catch (error) {
       if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -114,7 +222,7 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
   @override
   Widget build(BuildContext context) {
     if (_loading && _topology == null && _error == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const ViewSkeleton(rows: 3);
     }
     final type = _type ?? (_validTypes.isEmpty ? null : _validTypes.first);
     final nodes = _nodes;
@@ -290,10 +398,21 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
                         ),
                       ),
                       FilledButton.icon(
-                        onPressed:
-                            _topology == null || nodes.isEmpty ? null : _inject,
-                        icon: const Icon(Icons.bolt, size: 17),
-                        label: const Text('Injetar falha'),
+                        // Disabled while sending, so a double click cannot inject two faults.
+                        onPressed: _topology == null || nodes.isEmpty || _sending
+                            ? null
+                            : _inject,
+                        icon: _sending
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.bolt, size: 17),
+                        label: Text(_sending ? 'Enviando…' : 'Injetar falha'),
                       ),
                     ],
                   );
@@ -301,6 +420,25 @@ class _SimulatorViewState extends State<SimulatorView> with Polling {
               ),
             ],
           ),
+        ),
+        AnimatedSwitcher(
+          duration: motionOf(context, motionMedium),
+          switchInCurve: motionCurve,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SizeTransition(
+              sizeFactor: animation,
+              alignment: Alignment.topCenter,
+              child: child,
+            ),
+          ),
+          child: _detection == null
+              ? const SizedBox.shrink(key: ValueKey('no-detection'))
+              : _DetectionCard(
+                  key: ValueKey('detection-$_detectionRun'),
+                  detection: _detection!,
+                  onOpen: widget.onOpenIncident,
+                ),
         ),
         if (_message != null)
           Container(
@@ -411,4 +549,193 @@ class _FaultRow extends StatelessWidget {
           ],
         ),
       );
+}
+
+
+/// One fault injection being followed until the detector opens its incident.
+class _Detection {
+  const _Detection({
+    required this.startedAt,
+    required this.cause,
+    required this.causeLabel,
+    required this.nodeId,
+    required this.nodeName,
+    this.incident,
+    this.took,
+    this.gaveUp = false,
+  });
+
+  /// The panel's promise: a massive failure detected in under 10 s.
+  static const target = Duration(seconds: 10);
+  static const giveUpAfter = Duration(seconds: 25);
+
+  final DateTime startedAt;
+  final String cause;
+  final String causeLabel;
+  final String nodeId;
+  final String nodeName;
+  final Map<String, dynamic>? incident;
+  final Duration? took;
+  final bool gaveUp;
+
+  _Detection found(Map<String, dynamic> incident, Duration took) => _Detection(
+        startedAt: startedAt,
+        cause: cause,
+        causeLabel: causeLabel,
+        nodeId: nodeId,
+        nodeName: nodeName,
+        incident: incident,
+        took: took,
+      );
+
+  _Detection timedOut() => _Detection(
+        startedAt: startedAt,
+        cause: cause,
+        causeLabel: causeLabel,
+        nodeId: nodeId,
+        nodeName: nodeName,
+        gaveUp: true,
+      );
+}
+
+String _seconds(Duration duration) =>
+    '${(duration.inMilliseconds / 1000).toStringAsFixed(1).replaceAll('.', ',')} s';
+
+/// "Detectando… 2,4 s de 10 s" with a filling bar, then "INC-… aberto em 4,2 s" and a shortcut to it.
+class _DetectionCard extends StatelessWidget {
+  const _DetectionCard({required this.detection, this.onOpen, super.key});
+
+  final _Detection detection;
+  final ValueChanged<String>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final incident = detection.incident;
+    final elapsed =
+        detection.took ?? DateTime.now().difference(detection.startedAt);
+    final progress = (elapsed.inMilliseconds /
+            _Detection.target.inMilliseconds)
+        .clamp(0.0, 1.0);
+    final overTarget = elapsed > _Detection.target;
+    final Color color;
+    final IconData icon;
+    final String title;
+    final String detail;
+    if (incident != null) {
+      color = overTarget ? statusAttention : statusNormal;
+      icon = Icons.check_circle_outline;
+      title = '${incident['code']} aberto em ${_seconds(elapsed)}';
+      final affected = (incident['affectedCount'] as num?)?.toInt() ?? 0;
+      final detected = incident['detectionSeconds'] as num?;
+      detail = '${incident['causeLabel'] ?? detection.causeLabel} · '
+          '${plural(affected, 'cliente', 'clientes')}'
+          '${detected == null ? '' : ' · detecção ${formatSeconds(detected)} após o primeiro sinal'}';
+    } else if (detection.gaveUp) {
+      color = statusInvestigating;
+      icon = Icons.info_outline;
+      title = 'Nenhum incidente massivo em ${_Detection.giveUpAfter.inSeconds} s';
+      detail = 'Se a falha atinge poucos clientes, ela pode ser tratada como '
+          'queda isolada. Veja a aba Triagem.';
+    } else {
+      color = accent;
+      icon = Icons.radar;
+      title = 'Detectando falha…';
+      detail = '${detection.causeLabel} em ${detection.nodeName}';
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: panelCard,
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Semantics(
+        liveRegion: true,
+        label: '$title. $detail',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedSwitcher(
+                  duration: motionOf(context, motionFast),
+                  child: Icon(icon, key: ValueKey(icon), color: color, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AnimatedSwitcher(
+                        duration: motionOf(context, motionFast),
+                        child: Text(
+                          title,
+                          key: ValueKey(incident == null && !detection.gaveUp),
+                          style: const TextStyle(
+                            color: ink,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        detail,
+                        style: const TextStyle(color: mutedInk, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                if (incident != null && onOpen != null) ...[
+                  const SizedBox(width: 10),
+                  FilledButton.icon(
+                    onPressed: () => onOpen!(incident['id'] as String),
+                    icon: const Icon(Icons.arrow_forward, size: 16),
+                    label: const Text('Ver incidente'),
+                  ),
+                ],
+              ],
+            ),
+            if (!detection.gaveUp) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: progress),
+                  duration: motionOf(
+                    context,
+                    const Duration(milliseconds: 100),
+                  ),
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 4,
+                    color: color,
+                    backgroundColor: panelBorder,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                incident == null
+                    ? '${_seconds(elapsed)} de ${_Detection.target.inSeconds} s'
+                    : overTarget
+                        ? 'Acima da meta de ${_Detection.target.inSeconds} s'
+                        : 'Dentro da meta de ${_Detection.target.inSeconds} s',
+                style: TextStyle(
+                  color: incident == null ? mutedInk : color,
+                  fontSize: 11,
+                  fontWeight:
+                      incident == null ? FontWeight.w400 : FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

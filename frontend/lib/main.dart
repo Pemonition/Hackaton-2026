@@ -199,7 +199,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_restoring) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: _RestoringSession());
     }
     if (_token != null && _user != null) {
       return OpsShell(
@@ -364,6 +364,7 @@ class _SignInPageState extends State<SignInPage> {
                         TextFormField(
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.email],
                           decoration:
                               const InputDecoration(labelText: 'E-mail'),
@@ -376,6 +377,9 @@ class _SignInPageState extends State<SignInPage> {
                         TextFormField(
                           controller: _password,
                           obscureText: true,
+                          textInputAction: TextInputAction.go,
+                          // Enter on the password signs in, as on any login form.
+                          onFieldSubmitted: (_) => _busy ? null : _submit(),
                           autofillHints: const [AutofillHints.password],
                           decoration: const InputDecoration(labelText: 'Senha'),
                           validator: (value) =>
@@ -405,6 +409,15 @@ class _SignInPageState extends State<SignInPage> {
                           ),
                         ),
                         if (_busy) ...[
+                          const SizedBox(height: 10),
+                          const ClipRRect(
+                            borderRadius: BorderRadius.all(Radius.circular(2)),
+                            child: LinearProgressIndicator(
+                              minHeight: 3,
+                              color: accent,
+                              backgroundColor: panelBorder,
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           const Text(
                             'Conectando à API. Na primeira chamada, o serviço pode levar cerca de 1 minuto para iniciar.',
@@ -428,6 +441,53 @@ class _SignInPageState extends State<SignInPage> {
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      );
+}
+
+
+/// Shown while a saved session is checked after a reload: the panel's mark and a thin progress bar,
+/// with the cold-start explanation, instead of a lone spinner.
+class _RestoringSession extends StatelessWidget {
+  const _RestoringSession();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: const Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.graphic_eq, color: accent, size: 36),
+                SizedBox(height: 10),
+                Text(
+                  'Red Signal Alert',
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.all(Radius.circular(2)),
+                  child: LinearProgressIndicator(
+                    minHeight: 3,
+                    color: accent,
+                    backgroundColor: panelBorder,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Retomando sua sessão. Na primeira chamada, o servidor pode levar cerca de 1 minuto para iniciar.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: mutedInk, fontSize: 12),
+                ),
+              ],
             ),
           ),
         ),

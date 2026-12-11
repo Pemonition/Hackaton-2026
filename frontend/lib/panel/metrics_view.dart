@@ -43,7 +43,7 @@ class _MetricsViewState extends State<MetricsView> with Polling {
   @override
   Widget build(BuildContext context) {
     if (_loading && _m == null && _error == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const ViewSkeleton();
     }
     if (_error != null && _m == null) {
       return Padding(
@@ -56,7 +56,7 @@ class _MetricsViewState extends State<MetricsView> with Polling {
     return ListView(
       padding: const EdgeInsets.all(22),
       children: [
-        if (_error != null) ErrorBanner(_error!, onRetry: refresh),
+        if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
         const Text(
           'INDICADORES DE OPERAÇÃO',
           style: TextStyle(

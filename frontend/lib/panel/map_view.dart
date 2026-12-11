@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +32,10 @@ class _MapViewState extends State<MapView>
   final MapController _mapController = MapController();
   late final AnimationController _pulseController;
 
+  /// Active incident ids from the last poll; a new one makes the alert areas pulse for 10 s.
+  Set<String>? _knownIncidentIds;
+  Timer? _pulseStop;
+
   Map<String, dynamic>? _topology;
   List<Map<String, dynamic>> _activeIncidents = [];
   DateTime? _lastUpdated;
@@ -50,12 +56,15 @@ class _MapViewState extends State<MapView>
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
+      // Still at mid intensity: affected areas stay clearly red without blinking forever.
+      value: 0.5,
+    );
     super.initState();
   }
 
   @override
   void dispose() {
+    _pulseStop?.cancel();
     _pulseController.dispose();
     _mapController.dispose();
     super.dispose();
@@ -73,6 +82,7 @@ class _MapViewState extends State<MapView>
       if (!mounted) return;
       final incidents = (responses[1] as List<dynamic>)
           .cast<Map<String, dynamic>>();
+      _pulseForNew(incidents);
       setState(() {
         _topology = responses[0] as Map<String, dynamic>;
         _activeIncidents = incidents;
@@ -88,6 +98,22 @@ class _MapViewState extends State<MapView>
         });
       }
     }
+  }
+
+  /// Pulses only while an incident is new (10 s), then rests: attention for the change,
+  /// no endless blinking on the NOC screen.
+  void _pulseForNew(List<Map<String, dynamic>> incidents) {
+    final ids = {for (final incident in incidents) incident['id'] as String};
+    final known = _knownIncidentIds;
+    _knownIncidentIds = ids;
+    if (known == null || ids.difference(known).isEmpty) return;
+    if (MediaQuery.of(context).disableAnimations) return;
+    _pulseController.repeat(reverse: true);
+    _pulseStop?.cancel();
+    _pulseStop = Timer(const Duration(seconds: 10), () {
+      if (!mounted) return;
+      _pulseController.animateTo(0.5, duration: motionMedium);
+    });
   }
 
   List<Map<String, dynamic>> _nodesOf(String type) {
@@ -189,7 +215,7 @@ class _MapViewState extends State<MapView>
   @override
   Widget build(BuildContext context) {
     if (_loading && _topology == null && _error == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const ViewSkeleton();
     }
 
     final byId = _allNodesById();
@@ -213,7 +239,7 @@ class _MapViewState extends State<MapView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_error != null) ErrorBanner(_error!, onRetry: refresh),
+          if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
           _buildHeaderBar(byId),
           const SizedBox(height: 12),
           Expanded(

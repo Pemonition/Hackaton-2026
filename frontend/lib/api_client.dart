@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,25 +27,44 @@ class ApiClient {
         'Content-Type': 'application/json',
       };
 
-  Future<dynamic> get(String path) async {
-    final response = await http.get(
-      Uri.parse('$apiBaseUrl$path'),
-      headers: _headers,
-    );
-    return _decode(response);
-  }
+  Future<dynamic> get(String path) async => _decode(
+        await _send(
+          () => http.get(Uri.parse('$apiBaseUrl$path'), headers: _headers),
+        ),
+      );
 
-  Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
-    final response = await http.post(
-      Uri.parse('$apiBaseUrl$path'),
-      headers: _headers,
-      body: jsonEncode(body ?? {}),
-    );
-    return _decode(response);
+  Future<dynamic> post(String path, [Map<String, dynamic>? body]) async =>
+      _decode(
+        await _send(
+          () => http.post(
+            Uri.parse('$apiBaseUrl$path'),
+            headers: _headers,
+            body: jsonEncode(body ?? {}),
+          ),
+        ),
+      );
+
+  /// Network failures become a readable message (instead of "ClientException: XMLHttpRequest error")
+  /// and are counted in [apiHealth].
+  Future<http.Response> _send(Future<http.Response> Function() call) async {
+    try {
+      return await call();
+    } on http.ClientException {
+      _recordFailure();
+      throw ApiException(
+        0,
+        'Sem conexão com a API. O painel tenta de novo sozinho em instantes.',
+      );
+    }
   }
 
   Future<dynamic> _decode(http.Response response) async {
     final text = utf8.decode(response.bodyBytes);
+    if (response.statusCode >= 500) {
+      _recordFailure();
+    } else {
+      _recordSuccess();
+    }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return text.isEmpty ? null : jsonDecode(text);
     }
@@ -59,6 +79,26 @@ class ApiClient {
     throw ApiException(response.statusCode, message);
   }
 }
+
+/// How the API has been answering the panel: when it last answered and how many calls in a row failed.
+/// Drives the "Ao vivo / Reconectando…" pill and keeps transient error banners quiet.
+@immutable
+class ApiHealth {
+  const ApiHealth({this.lastOk, this.failures = 0});
+
+  final DateTime? lastOk;
+  final int failures;
+}
+
+final apiHealth = ValueNotifier<ApiHealth>(const ApiHealth());
+
+void _recordSuccess() =>
+    apiHealth.value = ApiHealth(lastOk: DateTime.now(), failures: 0);
+
+void _recordFailure() => apiHealth.value = ApiHealth(
+      lastOk: apiHealth.value.lastOk,
+      failures: apiHealth.value.failures + 1,
+    );
 
 /// Keeps the JWT across page reloads (localStorage on the web) so F5 does not sign the user out.
 class SessionStore {

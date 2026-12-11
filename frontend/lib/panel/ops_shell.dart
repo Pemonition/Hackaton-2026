@@ -28,10 +28,36 @@ class OpsShell extends StatefulWidget {
   State<OpsShell> createState() => _OpsShellState();
 }
 
-class _OpsShellState extends State<OpsShell> {
+class _OpsShellState extends State<OpsShell>
+    with SingleTickerProviderStateMixin {
   int _index = 0;
   int _dashboardRevision = 0;
   bool _tvMode = false;
+
+  /// Incident the "Incidentes" tab should open, set from the simulator's "Ver incidente".
+  final _focusIncident = ValueNotifier<String?>(null);
+
+  /// Fade-through when the destination changes; starts complete so the first view shows at once.
+  late final AnimationController _switch = AnimationController(
+    vsync: this,
+    duration: motionMedium,
+    value: 1,
+  );
+  late final Animation<double> _switchCurve =
+      CurvedAnimation(parent: _switch, curve: motionCurve);
+
+  @override
+  void dispose() {
+    _switch.dispose();
+    _focusIncident.dispose();
+    super.dispose();
+  }
+
+  void _openIncident(String id) {
+    _focusIncident.value = null;
+    _focusIncident.value = id;
+    _selectDestination(1);
+  }
 
   static const _destinations = [
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Painel de Operação'),
@@ -50,7 +76,11 @@ class _OpsShellState extends State<OpsShell> {
           key: ValueKey('dashboard-$_dashboardRevision'),
           api: widget.api,
         ),
-        IncidentsView(api: widget.api, initialDetail: true),
+        IncidentsView(
+          api: widget.api,
+          initialDetail: true,
+          focusIncident: _focusIncident,
+        ),
         MapView(
           api: widget.api,
           tvMode: _tvMode,
@@ -59,12 +89,16 @@ class _OpsShellState extends State<OpsShell> {
         TriageView(api: widget.api),
         CustomerView(api: widget.api),
         SupportView(api: widget.api),
-        SimulatorView(api: widget.api),
+        SimulatorView(api: widget.api, onOpenIncident: _openIncident),
         MetricsView(api: widget.api),
         CentralView(api: widget.api),
       ];
 
   void _selectDestination(int index) {
+    if (index != _index) {
+      _switch.duration = motionOf(context, motionMedium);
+      _switch.forward(from: 0);
+    }
     setState(() {
       _index = index;
       if (index != 2) _tvMode = false;
@@ -132,6 +166,10 @@ class _OpsShellState extends State<OpsShell> {
           ],
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Center(child: LivePill(compact: !wide)),
+          ),
           if (wide)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -158,7 +196,14 @@ class _OpsShellState extends State<OpsShell> {
               onSelect: _selectDestination,
             ),
           Expanded(
-            child: IndexedStack(index: _index, children: _views),
+            child: FadeTransition(
+              opacity: _switchCurve,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.985, end: 1)
+                    .animate(_switchCurve),
+                child: IndexedStack(index: _index, children: _views),
+              ),
+            ),
           ),
         ],
       ),
@@ -290,16 +335,48 @@ class _Sidebar extends StatelessWidget {
                 ),
               ),
             ),
-            for (var i = 0; i < _items.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                child: _NavItem(
-                  icon: _items[i].$1,
-                  label: _items[i].$2,
-                  selected: index == i,
-                  onTap: () => onSelect(i),
+            Stack(
+              children: [
+                // One highlight that slides to the selected item, so the eye
+                // follows the move instead of seeing one box vanish and another appear.
+                AnimatedPositioned(
+                  duration: motionOf(context, motionMedium),
+                  curve: motionCurve,
+                  top: index * _NavItem.slot + 2,
+                  left: 7,
+                  right: 7,
+                  height: _NavItem.height,
+                  // Hidden when the selected destination has no sidebar item.
+                  child: AnimatedOpacity(
+                    opacity: index < _items.length ? 1 : 0,
+                    duration: motionOf(context, motionFast),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xffe8f1f1),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Column(
+                  children: [
+                    for (var i = 0; i < _items.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        child: _NavItem(
+                          icon: _items[i].$1,
+                          label: _items[i].$2,
+                          selected: index == i,
+                          onTap: () => onSelect(i),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.all(10),
@@ -363,15 +440,21 @@ class _NavItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static const double height = 36;
+
+  /// Item height plus its vertical padding: where the sliding highlight lands.
+  static const double slot = height + 4;
+
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? const Color(0xffe8f1f1) : Colors.transparent,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(5),
         child: InkWell(
           borderRadius: BorderRadius.circular(5),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          child: Container(
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: [
                 Icon(icon, color: selected ? accent : mutedInk, size: 17),

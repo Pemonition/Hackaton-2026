@@ -97,7 +97,7 @@ class _CustomerViewState extends State<CustomerView> with Polling {
     return ListView(
       padding: const EdgeInsets.all(22),
       children: [
-        if (_error != null) ErrorBanner(_error!, onRetry: refresh),
+        if (_error != null) ErrorBanner(_error!, onRetry: refresh, quiet: true),
         const Text(
           'VISÃO DO CLIENTE (SIMULADA)',
           style: TextStyle(

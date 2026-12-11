@@ -39,7 +39,8 @@ public class DemoMetrics {
             int faultsInjected, int faultsDetected, int faultsPending, int incidentsOpened, int falseAlarms,
             Double avgDetectionSeconds, Double maxDetectionSeconds, Double causeAccuracy,
             long contactsLinked, long contactsAfterNotice, Double contactsAfterNoticeShare,
-            long individualTickets, long notificationsSent, FaultDetector.Stats stream) {}
+            long individualTickets, long notificationsSent, FaultDetector.Stats stream,
+            long ticketsAvoided, double ticketsAvoidedShare) {}
 
     private record Fault(String id, String cause, String nodeId, Instant startedAt, Instant endedAt) {}
 
@@ -105,7 +106,17 @@ public class DemoMetrics {
                 average(detectionSeconds), detectionSeconds.stream().max(Double::compare).orElse(null),
                 matchedIncidents.isEmpty() ? null : (double) correctCause / matchedIncidents.size(),
                 after + before, after, after + before == 0 ? null : (double) after / (after + before),
-                individual, notifications, detector.stats());
+                individual, notifications, detector.stats(),
+                after + before, ticketsAvoidedShare(after + before, individual));
+    }
+
+    /**
+     * Share of customer contacts that did not become a ticket because they were linked to a mass incident:
+     * {@code avoided / (avoided + individual)}, or 0 when there are no contacts yet.
+     */
+    static double ticketsAvoidedShare(long avoided, long individual) {
+        var total = avoided + individual;
+        return total == 0 ? 0 : (double) avoided / total;
     }
 
     private boolean matches(Fault fault, Incident incident, Instant now) {
